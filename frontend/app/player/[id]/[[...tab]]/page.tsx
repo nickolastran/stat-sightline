@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Panel from "@/components/ui/Panel";
 import JsonLd, { breadcrumbs } from "@/components/JsonLd";
 import { Skeleton, SkeletonPanel, SkeletonTiles } from "@/components/ui/Skeleton";
+import ClubBanner from "@/components/mlb/ClubBanner";
 import SeasonSelect from "@/components/mlb/SeasonSelect";
 import SprayChart from "@/components/mlb/SprayChart";
 import StatcastPanels from "@/components/mlb/StatcastPanels";
@@ -119,7 +120,7 @@ async function StreakBadge({ id, role }: { id: number; role: RollRole }) {
   return (
     <span
       title={`xwOBA${role === "pitcher" ? " allowed" : ""} ${rollText("xwoba", s.value)} over his ${s.label} vs ${rollText("xwoba", s.season)} on the season`}
-      className={`shrink-0 border px-1.5 py-px text-[11px] font-bold tracking-wider ${s.hot ? "border-crit text-crit" : "border-accent text-accent"}`}
+      className={`shrink-0 border px-1.5 py-px text-[12px] font-bold tracking-wider ${s.hot ? "border-crit text-crit" : "border-accent text-accent"}`}
     >
       {s.hot ? "HOT" : "COLD"} · {s.label.toUpperCase()}
     </span>
@@ -136,30 +137,30 @@ function Identity({ p }: { p: PlayerSummary }) {
   ].filter(Boolean);
 
   return (
-    <div className="flex items-center gap-3 border border-line bg-surface px-3 py-3">
+    <ClubBanner teamId={p.teamId}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={playerHeadshot(p.id, 120)}
+        src={playerHeadshot(p.id, 180)}
         alt=""
-        width={56}
-        height={56}
+        width={88}
+        height={88}
         /* The largest thing above the fold — fetched ahead of the rest. */
         fetchPriority="high"
-        className="h-14 w-14 shrink-0"
+        className="h-16 w-16 sm:h-22 sm:w-22 shrink-0"
       />
       {p.teamId && (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={teamLogo(p.teamId)}
           alt=""
-          width={36}
-          height={36}
-          className="h-9 w-9 shrink-0"
+          width={56}
+          height={56}
+          className="h-10 w-10 sm:h-14 sm:w-14 shrink-0"
         />
       )}
-      <div className="min-w-0">
+      <div className="relative min-w-0">
         <div className="flex items-center gap-2">
-          <h1 className="truncate text-base font-bold tracking-wider text-ink">
+          <h1 className="truncate text-lg font-bold sm:text-2xl tracking-wider text-ink">
             {p.name.toUpperCase()}
           </h1>
           {/* Its own Savant read — never holds the bar up, and a dead feed
@@ -168,11 +169,11 @@ function Identity({ p }: { p: PlayerSummary }) {
             <StreakBadge id={p.id} role={p.pos === "P" ? "pitcher" : "batter"} />
           </Suspense>
         </div>
-        <p className="mt-1 truncate text-[11px] tracking-[0.2em] text-ink-3">
+        <p className="mt-1 truncate text-[12px] tracking-widest text-ink-3">
           {[p.team.toUpperCase(), ...facts].join(" · ")}
         </p>
       </div>
-    </div>
+    </ClubBanner>
   );
 }
 

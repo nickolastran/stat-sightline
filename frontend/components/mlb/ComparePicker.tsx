@@ -92,7 +92,7 @@ export default function ComparePicker({
             className="h-[52px] w-56 rounded border border-dashed border-line bg-bg px-3 text-center text-xs tracking-wide text-ink placeholder:text-ink-3 focus:border-accent focus:border-solid focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
           />
           {t.error && (
-            <p className="absolute z-30 mt-px border border-crit bg-surface px-2 py-1 text-[11px] text-crit">
+            <p className="absolute z-30 mt-px border border-crit bg-surface px-2 py-1 text-[12px] text-crit">
               {t.error}
             </p>
           )}
@@ -126,7 +126,7 @@ export default function ComparePicker({
                     />
                     <span className="truncate">{hit.name}</span>
                     {hit.detail && (
-                      <span className="ml-auto shrink-0 truncate text-[11px] text-ink-3">
+                      <span className="ml-auto shrink-0 truncate text-[12px] text-ink-3">
                         {hit.detail}
                       </span>
                     )}

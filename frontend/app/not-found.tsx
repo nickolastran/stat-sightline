@@ -16,7 +16,7 @@ export default function NotFound() {
   return (
     <div className="mx-auto max-w-6xl px-4">
       <section className="border-x border-line px-4 py-8 sm:px-8">
-        <p className="mb-4 text-xs tracking-[0.3em] text-ink-3">404 // NOT FOUND</p>
+        <p className="mb-4 text-xs tracking-widest text-ink-3">404 // NOT FOUND</p>
         <div className="border border-line bg-surface p-6">
           <h1 className="text-sm font-bold tracking-widest text-ink">
             NOTHING AT THIS ADDRESS

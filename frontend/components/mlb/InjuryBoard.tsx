@@ -124,14 +124,14 @@ export default function InjuryBoard({ injuries }: { injuries: Injury[] }) {
           onChange={(e) => set("name", e.target.value)}
           className={`${FILTER_CONTROL} w-36 ${f.name ? "border-accent" : ""}`}
         />
-        <span className="text-[11px] tracking-[0.2em] text-ink-3">
+        <span className="text-[12px] tracking-widest text-ink-3">
           {rows.length} ON THE IL
         </span>
         <button
           type="button"
           onClick={() => setF(BLANK)}
           disabled={!dirty}
-          className={`${FILTER_CONTROL} ml-auto tracking-[0.2em] ${
+          className={`${FILTER_CONTROL} ml-auto tracking-widest ${
             dirty ? "text-ink-2 hover:text-ink" : "cursor-default text-ink-3 opacity-50"
           }`}
         >

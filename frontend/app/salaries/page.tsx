@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 function Missing() {
   return (
     <div className="space-y-2 border border-line bg-bg px-3 py-6 text-center text-xs text-ink-3">
-      <p className="tracking-[0.2em]">NO SALARY DATA</p>
+      <p className="tracking-widest">NO SALARY DATA</p>
       <p>
         MLB&rsquo;s API carries no salaries. Drop a CSV at{" "}
         <code className="text-ink-2">{SALARY_FILE}</code> and this board fills

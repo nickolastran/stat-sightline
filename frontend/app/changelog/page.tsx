@@ -223,7 +223,7 @@ export default function ChangelogPage() {
   return (
     <div className="mx-auto max-w-6xl px-4">
       <section className="border-x border-line px-4 py-8 sm:px-8">
-        <p className="mb-2 text-xs tracking-[0.3em] text-ink-3">CHANGELOG // WHAT&apos;S NEW</p>
+        <p className="mb-2 text-xs tracking-widest text-ink-3">CHANGELOG // WHAT&apos;S NEW</p>
         <h1 className="mb-6 text-sm font-bold tracking-widest text-ink">EVERY RELEASE, NEWEST FIRST</h1>
         {/* useSearchParams (the URL-kept filters) needs a boundary on a static page. */}
         <Suspense>

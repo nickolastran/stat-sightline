@@ -104,7 +104,7 @@ export default async function DashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-surface px-3 py-2">
         <div className="flex items-baseline gap-3">
           <h1 className="text-base font-bold tracking-wide">LEAGUE OVERVIEW</h1>
-          <span className="text-[11px] text-ink-3">
+          <span className="text-[12px] text-ink-3">
             {date} · SEASON {season}
           </span>
         </div>

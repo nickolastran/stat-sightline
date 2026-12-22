@@ -107,7 +107,7 @@ function Card({
   return (
     <section className="border border-line bg-surface">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
-        <h2 className="text-[11px] tracking-[0.25em] text-ink-3">{title}</h2>
+        <h2 className="text-[12px] tracking-widest text-ink-3">{title}</h2>
         {controls}
       </header>
       <div className="p-3">{children}</div>
@@ -298,7 +298,7 @@ export default function DashboardClient({
             <h1 className="text-base font-bold tracking-wide">
               {p.full_name ?? `${role.toUpperCase()} #${p.player_id}`}
             </h1>
-            <span className="text-[11px] text-ink-3">
+            <span className="text-[12px] text-ink-3">
               {role === "pitcher"
                 ? `${p.throws ?? "?"}HP · ${data.count.toLocaleString()} TRACKED PITCHES`
                 : `BATS ${p.bats ?? "?"} · ${data.count.toLocaleString()} PITCHES SEEN`}
@@ -317,7 +317,7 @@ export default function DashboardClient({
         {/* Key metrics — all computed from the filtered slice, each with its
             change from slice A while comparing. */}
         {base && (
-          <p className="border border-line bg-surface px-3 py-2 text-[11px] text-ink-3">
+          <p className="border border-line bg-surface px-3 py-2 text-[12px] text-ink-3">
             <span className="font-bold text-ink">COMPARING</span>{" "}
             B {span(filters.dateFrom, filters.dateTo, dateExtent)} ({summary.pitches.toLocaleString()} PITCHES)
             {" "}FROM A {span(filters.vsFrom, filters.vsTo, dateExtent)} ({base.pitches.toLocaleString()} PITCHES).

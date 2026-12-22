@@ -4,8 +4,8 @@ import { Skeleton, SkeletonPanel, SkeletonTable } from "@/components/ui/Skeleton
 export default function TeamLoading() {
   return (
     <div className="mx-auto max-w-7xl space-y-3 p-3">
-      <div className="flex items-center gap-3 border border-line bg-surface px-3 py-3">
-        <Skeleton className="h-14 w-14 shrink-0" />
+      <div className="flex min-h-28 items-center gap-4 border border-l-4 border-line bg-surface px-4 py-3">
+        <Skeleton className="h-12 w-12 sm:h-20 sm:w-20 shrink-0" />
         <div className="min-w-0 flex-1 space-y-2">
           <Skeleton className="h-4 w-48" delay={0.08} />
           <Skeleton className="h-2.5 w-64" delay={0.12} />

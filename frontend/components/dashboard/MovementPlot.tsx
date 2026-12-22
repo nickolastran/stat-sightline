@@ -102,10 +102,10 @@ export default function MovementPlot({
           );
         })}
 
-        <text x={PAD.l + PLOT / 2} y={H - 6} textAnchor="middle" fontSize={9} fill={MUTED} letterSpacing={1}>
+        <text x={PAD.l + PLOT / 2} y={H - 6} textAnchor="middle" fontSize={9} fill={MUTED} letterSpacing={0.3}>
           HORIZONTAL BREAK IN — CATCHER&apos;S VIEW{mirrored ? ", LHP MIRRORED" : ""}
         </text>
-        <text x={12} y={PAD.t + PLOT / 2} textAnchor="middle" fontSize={9} fill={MUTED} letterSpacing={1} transform={`rotate(-90 12 ${PAD.t + PLOT / 2})`}>
+        <text x={12} y={PAD.t + PLOT / 2} textAnchor="middle" fontSize={9} fill={MUTED} letterSpacing={0.3} transform={`rotate(-90 12 ${PAD.t + PLOT / 2})`}>
           INDUCED VERTICAL BREAK IN
         </text>
 
@@ -116,7 +116,7 @@ export default function MovementPlot({
         )}
       </svg>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-grid px-1 pt-2 text-[11px] text-ink-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-grid px-1 pt-2 text-[12px] text-ink-2">
         {avgs.map((r) => {
           const slot = r.code === "OTH" ? slotFor(null) : PITCH_SLOTS[r.code];
           return (

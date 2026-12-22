@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Roboto_Condensed } from "next/font/google";
 import { preconnect } from "react-dom";
 import SiteSearch from "@/components/mlb/SiteSearch";
 import LeagueBar from "@/components/mlb/LeagueBar";
@@ -8,6 +9,9 @@ import SiteFooter from "@/components/SiteFooter";
 import { SITE_URL } from "@/lib/site";
 import { todayPT, worldSeriesOver } from "@/lib/mlb";
 import "./globals.css";
+
+/* Baseball Savant's face, served from our own origin. */
+const roboto = Roboto_Condensed({ subsets: ["latin"], variable: "--font-roboto" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -39,13 +43,16 @@ export default async function RootLayout({
   /* The same cached read the league bar makes for its SCORES tab. */
   const wsFinal = await worldSeriesOver(todayPT()).catch(() => null);
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" className={roboto.variable} data-scroll-behavior="smooth">
       {/* A column, so the footer sits at the bottom of a short page rather
           than floating up under the content. */}
       <body className="flex min-h-screen flex-col antialiased">
         <header className="sticky top-0 z-40 flex h-12 items-center justify-between border-b border-line bg-bg px-4">
-          <Link href="/" className="text-sm font-bold tracking-widest">
-            STAT<span className="text-accent">//</span>SIGHTLINE
+          <Link href="/" className="flex items-center gap-2 text-sm font-bold tracking-widest">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icon.svg" alt="" width={24} height={24} className="h-6 w-6 shrink-0" />
+            {/* One flex item, so the gap falls after the icon alone. */}
+            <span>STAT<span className="text-accent">//</span>SIGHTLINE</span>
           </Link>
           <nav className="flex items-center gap-2 text-xs">
             <SiteSearch />

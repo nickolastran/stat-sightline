@@ -120,7 +120,7 @@ function DecadeTable({
                 {w.teamId === null ? (
                   <span className="text-ink-3">{w.team}</span>
                 ) : (
-                  <TeamLink id={w.teamId} name={w.team} logo={false} />
+                  <TeamLink id={w.teamId} name={w.team} />
                 )}
               </td>
               <td className={`${CELL} text-ink-3`}>{w.league || "—"}</td>
@@ -142,7 +142,7 @@ function DecadeTable({
                 {i === 0 && s.ballot ? (
                   <Link
                     href={`/award/${s.season}#${id}`}
-                    className="text-[11px] text-ink underline decoration-line decoration-dotted underline-offset-2 hover:text-accent hover:decoration-accent"
+                    className="text-[12px] text-ink underline decoration-line decoration-dotted underline-offset-2 hover:text-accent hover:decoration-accent"
                   >
                     Voting
                   </Link>
@@ -170,7 +170,7 @@ export default async function AwardHistory({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-[110rem] px-4">
       <section className="space-y-3 border-x border-line px-4 py-8 sm:px-8">
-        <h1 className="text-2xl tracking-[0.15em] text-ink">
+        <h1 className="text-2xl tracking-widest text-ink">
           {history.label.toUpperCase()} WINNERS
         </h1>
 
@@ -202,7 +202,7 @@ export default async function AwardHistory({ id }: { id: string }) {
           </div>
         ))}
 
-        <p className="border border-line bg-bg px-3 py-2 text-[11px] leading-5 text-ink-3">
+        <p className="border border-line bg-bg px-3 py-2 text-[12px] leading-5 text-ink-3">
           {history.lines
             ? "Each line is the season the award was won on, his own club's half of it where he was traded mid-year."
             : "This award is given to a whole roster every year, so a decade is its seasons — each one links to that year's winners in full."}{" "}

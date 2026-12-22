@@ -29,7 +29,7 @@ export default function AwardIndexPage() {
   return (
     <div className="mx-auto max-w-[110rem] px-4">
       <section className="space-y-3 border-x border-line px-4 py-8 sm:px-8">
-        <h1 className="text-2xl tracking-[0.15em] text-ink">
+        <h1 className="text-2xl tracking-widest text-ink">
           MLB Awards and Honors
         </h1>
 
@@ -62,7 +62,7 @@ export default function AwardIndexPage() {
           </div>
         </Panel>
 
-        <p className="border border-line bg-bg px-3 py-2 text-[11px] leading-5 text-ink-3">
+        <p className="border border-line bg-bg px-3 py-2 text-[12px] leading-5 text-ink-3">
           A season above is the whole ballot — every player who drew a vote in
           the eight the BBWAA polls, with the line he polled on. The awards
           nobody votes on have winners only, which is all MLB&apos;s feed

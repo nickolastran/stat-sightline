@@ -130,7 +130,7 @@ const draw = cache(async (): Promise<TopCard[]> => {
 
 function RailHeading({ label }: { label: string }) {
   return (
-    <p className="text-[11px] tracking-[0.25em] text-ink-3">
+    <p className="text-[12px] tracking-widest text-ink-3">
       {SEASON()} {label}
     </p>
   );
@@ -240,7 +240,7 @@ async function RightRail() {
 function Trend({ pick, children }: { pick: Pick; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <p className="text-[11px] tracking-[0.25em] text-ink-3">
+      <p className="text-[12px] tracking-widest text-ink-3">
         #{pick.leader.rank} {pick.card.label}
       </p>
       <Link
@@ -294,7 +294,7 @@ async function ZoneTrend({
     <Trend pick={pick}>
       <Panel title={`${name} · ${SEASON()} ${what}`}>
         <ZonePlot pitches={pitches} mode={mode} />
-        <p className="mt-2 text-[11px] leading-4 text-ink-3">
+        <p className="mt-2 text-[12px] leading-4 text-ink-3">
           Where the pitch {what === "Hits" ? "behind each" : "that ended each"}{" "}
           of {pitches.length} {what.toLowerCase()} crossed the plate, from the{" "}
           catcher&apos;s view. The box is the strike zone;{" "}
@@ -315,7 +315,7 @@ export default function LandingPage() {
       {/* ── CENTER ──────────────────────────────────────────── */}
       <section className="lg:col-start-2 lg:row-start-1">
         <div className="border-b border-line px-6 py-10 sm:px-8">
-          <p className="mb-3 text-xs tracking-[0.3em] text-ink-3">
+          <p className="mb-3 text-xs tracking-widest text-ink-3">
             MLB ANALYTICS // LIVE LEAGUE + STATCAST
           </p>
           <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
@@ -340,7 +340,7 @@ export default function LandingPage() {
         </div>
 
         {/* ── FEATURES ──────────────────────────────────────── */}
-        <h2 className="border-b border-line px-6 py-2 text-xs tracking-[0.3em] text-ink-3 sm:px-8">
+        <h2 className="border-b border-line px-6 py-2 text-xs tracking-widest text-ink-3 sm:px-8">
           SYSTEM MODULES
         </h2>
         <ul className="divide-y divide-line border-b border-line">
@@ -352,7 +352,7 @@ export default function LandingPage() {
                   <Link href={f.href} className="hover:text-accent">
                     {f.title} →
                   </Link>
-                  <span className="border border-line px-1.5 py-0.5 text-[11px] font-normal tracking-widest text-ink-2">
+                  <span className="border border-line px-1.5 py-0.5 text-[12px] font-normal tracking-widest text-ink-2">
                     {f.code}
                   </span>
                 </h3>
@@ -364,7 +364,7 @@ export default function LandingPage() {
 
         {/* ── LEAGUE ────────────────────────────────────────── */}
         <div className="px-6 py-8 sm:px-8">
-          <h2 className="text-xs tracking-[0.3em] text-ink-3">LEAGUE</h2>
+          <h2 className="text-xs tracking-widest text-ink-3">LEAGUE</h2>
           <p className="mt-2 mb-4 text-xs leading-5 text-ink-2">
             Today&apos;s scoreboard, probable pitchers, standings and stat
             leaders on one page. Every board is also in the bar up top.

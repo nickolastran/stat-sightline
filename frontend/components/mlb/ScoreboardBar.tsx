@@ -127,7 +127,7 @@ export default function ScoreboardBar({ start }: { start?: string | null }) {
     <div className="border-b border-line bg-bg">
       {/* ── Strip header ─────────────────────────────────────── */}
       <div className="flex items-center gap-2 px-4 py-1.5">
-        <span className="hidden shrink-0 text-[11px] tracking-[0.25em] text-ink-3 sm:inline">
+        <span className="hidden shrink-0 text-[12px] tracking-widest text-ink-3 sm:inline">
           SCOREBOARD
         </span>
 
@@ -170,7 +170,7 @@ export default function ScoreboardBar({ start }: { start?: string | null }) {
             <div className="invisible w-[220px]" aria-hidden>
               <SkeletonGameCard />
             </div>
-            <p className="absolute inset-0 flex items-center whitespace-nowrap text-[11px] text-ink-3">
+            <p className="absolute inset-0 flex items-center whitespace-nowrap text-[12px] text-ink-3">
               {error
                 ? "SCOREBOARD UNAVAILABLE — MLB API UNREACHABLE"
                 : "NO GAMES ON THIS DATE"}

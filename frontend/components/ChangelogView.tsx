@@ -67,7 +67,7 @@ export default function ChangelogView({ releases }: { releases: Release[] }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line pt-6">
-        <label className="flex w-full max-w-md flex-col gap-1.5 text-[11px] tracking-[0.2em] text-ink-3">
+        <label className="flex w-full max-w-md flex-col gap-1.5 text-[12px] tracking-widest text-ink-3">
           SEARCH UPDATES
           <input
             type="search"
@@ -85,14 +85,14 @@ export default function ChangelogView({ releases }: { releases: Release[] }) {
           onChange={(v) => setF({ ...f, kind: v })}
         />
       </div>
-      <p className="text-[11px] tracking-wider text-ink-3">
+      <p className="text-[12px] tracking-wider text-ink-3">
         {shown.length} {shown.length === 1 ? "UPDATE" : "UPDATES"} · NEWEST FIRST
       </p>
 
       <div className="grid gap-8 lg:grid-cols-[11rem_1fr]">
         <nav aria-label="Releases" className="hidden lg:block">
           <div className="sticky top-16">
-            <p className="mb-3 text-[11px] font-bold tracking-[0.2em] text-ink-3">ON THIS PAGE</p>
+            <p className="mb-3 text-[12px] font-bold tracking-widest text-ink-3">ON THIS PAGE</p>
             <ul className="border-l border-line">
               {shown.map((r) => (
                 <li key={r.version}>
@@ -124,7 +124,7 @@ export default function ChangelogView({ releases }: { releases: Release[] }) {
               id={r.version}
               className="scroll-mt-16 border-b border-line pb-10 not-first:pt-10 last:border-b-0"
             >
-              <p className="flex items-center gap-3 text-[11px] tracking-wider text-ink-3">
+              <p className="flex items-center gap-3 text-[12px] tracking-wider text-ink-3">
                 <span className="font-mono text-ink">{r.version}</span>
                 {r.version === latest && (
                   <span className="bg-ink px-1.5 py-0.5 font-bold tracking-widest text-bg">LATEST</span>
@@ -138,7 +138,7 @@ export default function ChangelogView({ releases }: { releases: Release[] }) {
                 if (list.length === 0) return null;
                 return (
                   <section key={k.value} className="mt-6">
-                    <h3 className="text-[11px] font-bold tracking-[0.2em] text-ink-3">{k.label}</h3>
+                    <h3 className="text-[12px] font-bold tracking-widest text-ink-3">{k.label}</h3>
                     <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-6 text-ink-2 marker:text-ink-3">
                       {list.map((c) => (
                         <li key={c.text}>

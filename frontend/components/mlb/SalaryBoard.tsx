@@ -257,7 +257,7 @@ export default function SalaryBoard({ salaries }: { salaries: Salary[] }) {
           type="button"
           onClick={() => setF({ ...BLANK, view: f.view })}
           disabled={!dirty}
-          className={`${FILTER_CONTROL} ml-auto tracking-[0.2em] ${
+          className={`${FILTER_CONTROL} ml-auto tracking-widest ${
             dirty ? "text-ink-2 hover:text-ink" : "cursor-default text-ink-3 opacity-50"
           }`}
         >
