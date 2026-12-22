@@ -19,6 +19,13 @@ import type { AskAlternative, AskAnswer, AskGame, AskLeader, AskResponse } from 
 const num = (v: number | null, digits = 1, unit = "") =>
   v === null || v === undefined ? "—" : `${v.toFixed(digits)}${unit}`;
 
+/** A split's two halves, or a dash where the source doesn't know them. */
+const pair = (a: number | null, b: number | null) =>
+  a === null || b === null ? "—" : `${a} / ${b}`;
+
+/** Columns that need a pitch — blank on seasons read off MLB's game logs. */
+const PITCH_COLUMNS = new Set(["inning", "other", "ev", "la", "dist"]);
+
 /** W green, L red — the one place colour carries meaning in this table. */
 function Result({ result }: { result: string | null }) {
   if (!result) return <span className="text-ink-3">—</span>;
@@ -162,6 +169,8 @@ export default function AskResult({ data }: { data: AskResponse }) {
 
   const handLabel =
     answer.role === "batter" ? "VS LHP / RHP" : "VS LHB / RHB";
+  /* One row a play from the warehouse, one row a game from MLB's logs. */
+  const byPlay = log.some((g) => g.inning !== null);
   const isRate = answer.display.startsWith(".");
   // Two shapes share `comparison`: a ranked leaderboard, or the two-or-more
   // named subjects of a head-to-head. They render differently.
@@ -232,12 +241,12 @@ export default function AskResult({ data }: { data: AskResponse }) {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <MetricCard
             label="HOME / ROAD"
-            value={`${s.home} / ${s.road}`}
+            value={pair(s.home, s.road)}
             sub={`${s.games} GAMES`}
           />
           <MetricCard
             label={handLabel}
-            value={`${s.vs_lhp} / ${s.vs_rhp}`}
+            value={pair(s.vs_lhp, s.vs_rhp)}
           />
           <MetricCard
             label={isRate ? "AT-BATS" : "TOTAL"}
@@ -303,6 +312,7 @@ export default function AskResult({ data }: { data: AskResponse }) {
       )}
 
       {/* ── the plays behind the number ────────────────────────────── */}
+      {(log.length > 0 || answer.value === 0) && (
       <Panel
         title={`GAME LOG — ${answer.subject.toUpperCase()}`}
         right={
@@ -312,13 +322,16 @@ export default function AskResult({ data }: { data: AskResponse }) {
         }
       >
         <DataTable
-          columns={logColumns(answer.role)}
+          columns={logColumns(answer.role).filter(
+            (c) => byPlay || !PITCH_COLUMNS.has(c.key)
+          )}
           rows={log}
           rowKey={(r, i) => `${r.game_pk}-${i}`}
           defaultSort={{ key: "date", dir: "desc" }}
           emptyLabel="NO PLAYS IN SLICE"
         />
       </Panel>
+      )}
     </div>
   );
 }

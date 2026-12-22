@@ -178,10 +178,11 @@ class AskGame(BaseModel):
 class AskSummary(BaseModel):
     total: int
     denom: int
-    home: int
-    road: int
-    vs_lhp: int
-    vs_rhp: int
+    # None where the source can't split that way under the question's filters.
+    home: int | None = None
+    road: int | None = None
+    vs_lhp: int | None = None
+    vs_rhp: int | None = None
     games: int
     first_date: date | None = None
     last_date: date | None = None

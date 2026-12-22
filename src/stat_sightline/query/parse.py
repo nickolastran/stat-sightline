@@ -171,7 +171,7 @@ ROLE_BATTER_CUES = (
     "hitters", "batters", "sluggers",
 )
 
-LEADER_CUES = ("most", "top", "leaders", "leaderboard", "best", "who has", "who hit", "who led")
+LEADER_CUES = ("most", "highest", "top", "leaders", "leaderboard", "best", "who has", "who hit", "who led")
 
 # Stat words double as verbs ("did ohtani *hit*"), so a second copy left in the
 # residual is scaffolding, never part of a name.
@@ -385,6 +385,9 @@ def demo() -> None:
 
     a = parse("most home runs at fenway park")
     assert a.leaderboard and a.venue == "BOS", a
+
+    a = parse("highest batting average 2024")
+    assert a.leaderboard and a.season == 2024 and not a.subjects, a
 
     a = parse("aaron judge batting average on the road")
     assert a.stat == "batting_average" and a.home_away == "away", a

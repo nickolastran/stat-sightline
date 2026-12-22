@@ -17,6 +17,7 @@ from functools import lru_cache
 from sqlalchemy import text
 
 from src.stat_sightline.db.connection import get_engine
+from src.stat_sightline.query import history
 from src.stat_sightline.query.parse import STATS, TEAM_ALIASES, VENUE_ALIASES, Ask, parse
 
 LOG_LIMIT = 200          # rows handed to the frontend; it windows from there
@@ -160,7 +161,8 @@ def resolve_player(name: str, role: str | None = None) -> tuple[dict | None, lis
         return round(difflib.SequenceMatcher(None, matched, against).ratio(), 2)
 
     # Nobody on record on that side of the ball ranks behind anyone who is.
-    hits.sort(key=lambda r: (work(r) > 0, likeness(r), work(r)), reverse=True)
+    hits.sort(key=lambda r: (work(r) > 0, likeness(r), work(r), r["bat_n"] + r["pit_n"]),
+              reverse=True)
     best = hits[0]
     others, seen = [], {best["display"]}
     for r in hits[1:]:
@@ -438,7 +440,7 @@ def _describe(ask: Ask, role: str) -> tuple[str, list[str]]:
     if ask.date_from or ask.date_to:
         timeframe = f"{ask.date_from or '…'} → {ask.date_to or '…'}"
     else:
-        timeframe = f"{ask.season} Season" if ask.season else "All Seasons On Record"
+        timeframe = f"{ask.season} Season" if ask.season else "Career"
     if ask.game_type == "S":
         timeframe += " (Spring Training)"
 
@@ -453,6 +455,97 @@ def _describe(ask: Ask, role: str) -> tuple[str, list[str]]:
         side = "left" if ask.vs_hand == "L" else "right"
         filters.append(f"vs {side}-handed {'pitching' if role == 'batter' else 'batters'}")
     return timeframe, filters
+
+
+# ---------------------------------------------------------------------
+# Seasons the warehouse doesn't hold
+# ---------------------------------------------------------------------
+
+def _loaded(conn, ask: Ask) -> bool:
+    """Whether the pitches the question is about are in the warehouse. Asked of
+    the pitches: a season's schedule outlives its pitches here."""
+    if ask.all_seasons:
+        return False
+    if ask.season is None:
+        return True   # "last 30 days", counted back from the newest pitch
+    return conn.execute(text("""
+        SELECT EXISTS (SELECT 1 FROM savant.games g
+                       JOIN savant.pitches p ON p.game_pk = g.game_pk
+                       WHERE g.game_year = :season AND g.game_type = :gt)
+    """), {"season": ask.season, "gt": ask.game_type}).scalar()
+
+
+def _history_board(ask: Ask, role: str) -> list[dict]:
+    """`_leaderboard`, from MLB's season lines."""
+    rate = STATS[ask.stat].get("rate")
+    rows = [r for r in history.leaders(ask, role) if not rate or r["denom"]]
+    rows.sort(key=lambda r: r["total"] / r["denom"] if rate else r["total"], reverse=True)
+    out = []
+    for i, r in enumerate(rows, start=1):
+        value, display = _fmt(ask.stat, r["total"], r["denom"])
+        out.append({"rank": i, "player_id": r["id"], "name": r["name"],
+                    "value": value, "display": display})
+    return out
+
+
+def _from_history(out: dict, ask: Ask, role: str, subjects: list[dict]) -> dict:
+    """Fill the payload from MLB's records rather than the warehouse."""
+    timeframe, filters = _describe(ask, role)
+    label = STATS[ask.stat]["label"]
+    out["data_through"] = None   # the warehouse's date says nothing about these
+    try:
+        board: list[dict] = []
+        if not subjects or (ask.leaderboard and any(s["kind"] == "team" for s in subjects)):
+            if subjects:
+                raise history.CantAnswer("one club's leaderboard is only available for the "
+                                         "latest season")
+            board = _history_board(ask, role)
+            if not board:
+                raise history.CantAnswer(f"no {ask.season} games on record")
+            out["query_type"], out["comparison"] = "comparative", board[:10]
+            subjects = [{"kind": "player", "id": board[0]["player_id"],
+                         "display": board[0]["name"]}]
+        elif len(subjects) > 1:
+            out["query_type"] = "comparative"
+        elif subjects[0]["kind"] == "team":
+            out["query_type"] = "team_stat"
+
+        entries = []
+        for subject in subjects:
+            totals, log = history.subject_totals(ask, role, subject)
+            if not totals["games"]:
+                side = "at the plate" if role == "batter" else "on the mound"
+                out["notes"].append(
+                    f"{subject['display']} has no games {side} matching that — {timeframe}")
+                continue
+            value, display = _fmt(ask.stat, totals["total"], totals["denom"])
+            entries.append({
+                "value": value, "display": display, "label": label,
+                "subject": subject["display"], "subject_kind": subject["kind"],
+                "subject_id": subject["id"] if subject["kind"] == "player" else None,
+                "role": role, "timeframe": timeframe, "filters": filters, "rank": None,
+            })
+            if out["answer"] is None:
+                out["answer"], out["summary_stats"] = entries[0], _summary(totals)
+                out["game_log"] = log
+        if not entries:
+            return out
+        out["comparison"] = out["comparison"] or entries
+
+        if len(subjects) == 1 and subjects[0]["kind"] == "player" and not (
+            ask.all_seasons or history.filtered(ask)
+        ):
+            board = board or _history_board(ask, role)
+            spot = next((r for r in board if r["player_id"] == subjects[0]["id"]), None)
+            if spot and spot["value"]:
+                out["answer"]["rank"] = f"{_ordinal(spot['rank'])} of {len(board)}"
+    except history.CantAnswer as exc:
+        out |= {"answer": None, "comparison": [], "game_log": [], "summary_stats": None}
+        out["notes"].append(str(exc))
+        return out
+    out["notes"].append("from MLB's official totals — pitch-by-pitch detail is only loaded "
+                        "for the latest season")
+    return out
 
 
 # ---------------------------------------------------------------------
@@ -520,6 +613,8 @@ def answer(question: str, today: date | None = None) -> dict:
         if role is None:
             player = next((s for s in subjects if s["kind"] == "player"), None)
             role = "pitcher" if player and player["pit_n"] > player["bat_n"] else "batter"
+        if not _loaded(conn, ask):
+            return _from_history(out, ask, role, subjects)
         timeframe, filters = _describe(ask, role)
 
         # ── leaderboard, optionally scoped to one club ─────────────────
@@ -582,13 +677,14 @@ def answer(question: str, today: date | None = None) -> dict:
 
 
 def _summary(totals: dict) -> dict:
+    known = lambda k: None if totals[k] is None else int(totals[k])  # noqa: E731
     return {
         "total": int(totals["total"] or 0),
         "denom": int(totals["denom"] or 0),
-        "home": int(totals["home"] or 0),
-        "road": int(totals["road"] or 0),
-        "vs_lhp": int(totals["vs_lhp"] or 0),
-        "vs_rhp": int(totals["vs_rhp"] or 0),
+        "home": known("home"),
+        "road": known("road"),
+        "vs_lhp": known("vs_lhp"),
+        "vs_rhp": known("vs_rhp"),
         "games": int(totals["games"] or 0),
         "first_date": totals["first_date"],
         "last_date": totals["last_date"],

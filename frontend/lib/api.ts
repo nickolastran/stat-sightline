@@ -308,10 +308,11 @@ export interface AskGame {
 export interface AskSummary {
   total: number;
   denom: number;
-  home: number;
-  road: number;
-  vs_lhp: number;
-  vs_rhp: number;
+  /** Null where the source can't split that way under the question's filters. */
+  home: number | null;
+  road: number | null;
+  vs_lhp: number | null;
+  vs_rhp: number | null;
   games: number;
   first_date: string | null;
   last_date: string | null;

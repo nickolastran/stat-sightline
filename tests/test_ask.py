@@ -11,6 +11,7 @@ from datetime import date
 
 import pytest
 
+from src.stat_sightline.query import history as H
 from src.stat_sightline.query import parse as P
 from src.stat_sightline.query import run as R
 
@@ -126,3 +127,45 @@ def test_reask_swaps_only_the_name():
     assert R.reask("de la cruz triples in july", "de la cruz", "Bryan De La Cruz") \
         == "Bryan De La Cruz triples in july"
     assert R.reask("Judge's homers", "judge", "Aaron Judge") == "Aaron Judge's homers"
+
+
+# ── seasons the warehouse doesn't hold ──────────────────────────────────
+
+def _game(day, home, opp, hr, ab=4, team=137):
+    line = {"homeRuns": hr, "hits": hr + 1, "doubles": 1, "triples": 0, "strikeOuts": 1,
+            "baseOnBalls": 0, "atBats": ab, "summary": ""}
+    return {"date": day, "isHome": home, "isWin": True, "team": {"id": team},
+            "opponent": {"id": opp}, "game": {"gamePk": 1}, "stat": line}
+
+
+@pytest.fixture
+def mlb(monkeypatch):
+    games = [_game("2025-04-01", True, 119, 1), _game("2025-07-04", False, 119, 2),
+             _game("2025-07-09", False, 115, 0)]
+    # A traded player: a row per club, then the total without one.
+    splits = [{"split": {"code": c}, "stat": {**games[0]["stat"], "homeRuns": n}, **t}
+              for c in ("vl", "vr", "h", "a") for n, t in ((9, {}), (4, {"team": {"id": 1}}))]
+    monkeypatch.setattr(H, "_splits", lambda path, **kw:
+                        games if kw["stats"] == "gameLog" else splits)
+
+
+@pytest.mark.parametrize("filters,total", [
+    ({}, 3), ({"opponent": "LAD"}, 3), ({"opponent": "COL"}, 0), ({"venue": "LAD"}, 2),
+    ({"venue": "SF"}, 1), ({"home_away": "away"}, 2),
+    ({"date_from": date(2025, 7, 1), "date_to": date(2025, 7, 31)}, 2),
+    ({"vs_hand": "L"}, 9),
+])
+def test_history_applies_the_filters(mlb, filters, total):
+    ask = P.Ask(raw="", season=2025, **filters)
+    totals, _ = H.subject_totals(ask, "pitcher", {"kind": "player", "id": 1})
+    assert totals["total"] == total
+
+
+def test_history_refuses_what_it_cannot_filter(mlb):
+    for bad in ({"vs_hand": "L", "opponent": "LAD"}, {"all_seasons": True, "venue": "SF"}):
+        with pytest.raises(H.CantAnswer):
+            H.subject_totals(P.Ask(raw="", season=2025, **bad), "batter",
+                             {"kind": "player", "id": 1})
+    with pytest.raises(H.CantAnswer):
+        H.value("rbi", {"homeRuns": 1})
+    assert H.value("single", _game("2025-04-01", True, 119, 1)["stat"]) == 0
