@@ -8,6 +8,7 @@ can never mean one thing in the total and another in the log.
 from __future__ import annotations
 
 import difflib
+import re
 import unicodedata
 from calendar import monthrange
 from datetime import date, timedelta
@@ -16,6 +17,7 @@ from functools import lru_cache
 from sqlalchemy import text
 
 from src.stat_sightline.db.connection import get_engine
+from src.stat_sightline.query import history
 from src.stat_sightline.query.parse import STATS, TEAM_ALIASES, VENUE_ALIASES, Ask, parse
 
 LOG_LIMIT = 200          # rows handed to the frontend; it windows from there
@@ -79,7 +81,8 @@ def _index(rows: list[dict]) -> list[dict]:
         r["display"] = display_name(r["full_name"])
         r["folded"] = _fold(r["display"])
         r["stored"] = _fold(r["full_name"])
-        r["last"] = _fold(r["full_name"].partition(",")[0])
+        # "Witt Jr., Bobby" is still asked for as "witt".
+        r["last"] = re.sub(r" (jr|sr|ii|iii|iv)\.?$", "", _fold(r["full_name"].partition(",")[0]))
     return rows
 
 
@@ -98,30 +101,81 @@ def search_players(
     return sorted(hits, key=lambda r: r[workload], reverse=True)[:limit]
 
 
-def resolve_player(name: str) -> tuple[dict | None, list[str]]:
-    """Match typed text to one player. Returns (player, suggestions).
+def resolve_player(name: str, role: str | None = None) -> tuple[dict | None, list[dict], str]:
+    """Guess who typed text means: (player, runners-up, the words that matched).
 
-    Substring first (people type last names), then a fuzzy pass for typos.
-    Ties break on workload — the Ohtani everyone means is the one with the
-    plate appearances.
+    Exact names first, then a surname, then part of a name, then typos. Text
+    around the name ("ohtani leadoff") doesn't sink the match. Ties break on
+    likeness to everything typed, then on workload on the side of the ball
+    asked about — the Smith everyone means is the one with the at-bats.
     """
     q = _fold(name)
     roster = _roster()
     if not q or not roster:
-        return None, []
+        return None, [], name
+    words = q.split()
+    lasts = [r["last"] for r in roster]
 
-    hits = [r for r in roster if r["folded"] == q or r["last"] == q]
-    if not hits:
-        hits = [r for r in roster if q in r["folded"]]
-    if not hits:
+    def surname(word: str) -> list[dict]:
+        return [r for r in roster if r["last"] == word]
+
+    def exact() -> tuple[list[dict], str]:
+        """The longest run of words that is a whole name or a surname."""
+        for n in range(len(words), 1, -1):
+            for i in range(len(words) - n + 1):
+                run = " ".join(words[i:i + n])
+                if hits := [r for r in roster if run in (r["folded"], r["last"])]:
+                    return hits, run
+        # A surname comes last, so the final word is the likeliest one.
+        return surname(words[-1]), q
+
+    def partial() -> tuple[list[dict], str]:
+        return [r for r in roster if q in r["folded"]], q
+
+    def typo() -> tuple[list[dict], str]:
         close = set(difflib.get_close_matches(q, [r["folded"] for r in roster], n=5, cutoff=0.72))
-        close |= set(difflib.get_close_matches(q, [r["last"] for r in roster], n=5, cutoff=0.8))
-        hits = [r for r in roster if r["folded"] in close or r["last"] in close]
-    if not hits:
-        return None, []
+        return [r for r in roster if r["folded"] in close], q
 
-    hits.sort(key=lambda r: r["bat_n"] + r["pit_n"], reverse=True)
-    return hits[0], [r["display"] for r in hits[1:6]]
+    def any_word() -> tuple[list[dict], str]:
+        for w in reversed(words):
+            if hits := surname(w):
+                return hits, w
+        for w in reversed(words):
+            if close := difflib.get_close_matches(w, lasts, n=5, cutoff=0.75):
+                return [r for r in roster if r["last"] in close], w
+        return [], q
+
+    for attempt in (exact, partial, typo, any_word):
+        hits, matched = attempt()
+        if hits:
+            break
+    else:
+        return None, [], name
+
+    def work(r: dict) -> int:
+        return {"batter": r["bat_n"], "pitcher": r["pit_n"]}.get(role, r["bat_n"] + r["pit_n"])
+
+    def likeness(r: dict) -> float:
+        # One word is matched on the surname; more, on the whole name.
+        against = r["folded"] if " " in matched else r["last"]
+        return round(difflib.SequenceMatcher(None, matched, against).ratio(), 2)
+
+    # Nobody on record on that side of the ball ranks behind anyone who is.
+    hits.sort(key=lambda r: (work(r) > 0, likeness(r), work(r), r["bat_n"] + r["pit_n"]),
+              reverse=True)
+    best = hits[0]
+    others, seen = [], {best["display"]}
+    for r in hits[1:]:
+        # A namesake can't be asked for by name, so offering one leads nowhere.
+        if r["display"] not in seen and r["bat_n"] + r["pit_n"] > 0:
+            seen.add(r["display"])
+            others.append(r)
+    # The words that belong to the player, so a surname match gives the rest back.
+    if matched == q and len(words) > 1:
+        theirs = [w for w in words
+                  if difflib.get_close_matches(w, best["folded"].split(), n=1, cutoff=0.6)]
+        matched = " ".join(theirs) or q
+    return best, others[:5], matched
 
 
 def suggest(name: str) -> list[str]:
@@ -132,16 +186,38 @@ def suggest(name: str) -> list[str]:
     return [by_folded[c] for c in close]
 
 
-def resolve_subject(name: str) -> dict | None:
+def reask(question: str, matched: str, name: str) -> str:
+    """The same question about somebody else: `matched`'s words become `name`."""
+    todo = [w.strip(".-") for w in matched.split()]
+    placed = False
+
+    def swap(m: re.Match) -> str:
+        nonlocal placed
+        # The question may carry accents the matched words have lost.
+        word = _fold(m.group()).strip(".-")
+        if word not in todo:
+            return m.group()
+        todo.remove(word)
+        first, placed = not placed, True
+        return name if first else ""
+
+    out = re.sub(r"[\w.\-]+", swap, question)
+    return re.sub(r"\s+", " ", out).strip() if placed else f"{name} {question}"
+
+
+def resolve_subject(name: str, role: str | None = None) -> dict | None:
     """A subject is a club if the text names one, otherwise a player."""
     folded = _fold(name)
     for code, aliases in TEAM_ALIASES.items():
         if folded in aliases:
             return {"kind": "team", "id": code, "display": TEAM_NAMES[code]}
-    player, _ = resolve_player(name)
+    player, others, matched = resolve_player(name, role)
     if player:
+        used = matched.split()
         return {"kind": "player", "id": player["player_id"], "display": player["display"],
-                "bat_n": player["bat_n"], "pit_n": player["pit_n"]}
+                "bat_n": player["bat_n"], "pit_n": player["pit_n"],
+                "others": [r["display"] for r in others], "matched": matched,
+                "ignored": " ".join(w for w in folded.split() if w not in used)}
     return None
 
 
@@ -364,7 +440,7 @@ def _describe(ask: Ask, role: str) -> tuple[str, list[str]]:
     if ask.date_from or ask.date_to:
         timeframe = f"{ask.date_from or '…'} → {ask.date_to or '…'}"
     else:
-        timeframe = f"{ask.season} Season" if ask.season else "All Seasons On Record"
+        timeframe = f"{ask.season} Season" if ask.season else "Career"
     if ask.game_type == "S":
         timeframe += " (Spring Training)"
 
@@ -382,6 +458,97 @@ def _describe(ask: Ask, role: str) -> tuple[str, list[str]]:
 
 
 # ---------------------------------------------------------------------
+# Seasons the warehouse doesn't hold
+# ---------------------------------------------------------------------
+
+def _loaded(conn, ask: Ask) -> bool:
+    """Whether the pitches the question is about are in the warehouse. Asked of
+    the pitches: a season's schedule outlives its pitches here."""
+    if ask.all_seasons:
+        return False
+    if ask.season is None:
+        return True   # "last 30 days", counted back from the newest pitch
+    return conn.execute(text("""
+        SELECT EXISTS (SELECT 1 FROM savant.games g
+                       JOIN savant.pitches p ON p.game_pk = g.game_pk
+                       WHERE g.game_year = :season AND g.game_type = :gt)
+    """), {"season": ask.season, "gt": ask.game_type}).scalar()
+
+
+def _history_board(ask: Ask, role: str) -> list[dict]:
+    """`_leaderboard`, from MLB's season lines."""
+    rate = STATS[ask.stat].get("rate")
+    rows = [r for r in history.leaders(ask, role) if not rate or r["denom"]]
+    rows.sort(key=lambda r: r["total"] / r["denom"] if rate else r["total"], reverse=True)
+    out = []
+    for i, r in enumerate(rows, start=1):
+        value, display = _fmt(ask.stat, r["total"], r["denom"])
+        out.append({"rank": i, "player_id": r["id"], "name": r["name"],
+                    "value": value, "display": display})
+    return out
+
+
+def _from_history(out: dict, ask: Ask, role: str, subjects: list[dict]) -> dict:
+    """Fill the payload from MLB's records rather than the warehouse."""
+    timeframe, filters = _describe(ask, role)
+    label = STATS[ask.stat]["label"]
+    out["data_through"] = None   # the warehouse's date says nothing about these
+    try:
+        board: list[dict] = []
+        if not subjects or (ask.leaderboard and any(s["kind"] == "team" for s in subjects)):
+            if subjects:
+                raise history.CantAnswer("one club's leaderboard is only available for the "
+                                         "latest season")
+            board = _history_board(ask, role)
+            if not board:
+                raise history.CantAnswer(f"no {ask.season} games on record")
+            out["query_type"], out["comparison"] = "comparative", board[:10]
+            subjects = [{"kind": "player", "id": board[0]["player_id"],
+                         "display": board[0]["name"]}]
+        elif len(subjects) > 1:
+            out["query_type"] = "comparative"
+        elif subjects[0]["kind"] == "team":
+            out["query_type"] = "team_stat"
+
+        entries = []
+        for subject in subjects:
+            totals, log = history.subject_totals(ask, role, subject)
+            if not totals["games"]:
+                side = "at the plate" if role == "batter" else "on the mound"
+                out["notes"].append(
+                    f"{subject['display']} has no games {side} matching that — {timeframe}")
+                continue
+            value, display = _fmt(ask.stat, totals["total"], totals["denom"])
+            entries.append({
+                "value": value, "display": display, "label": label,
+                "subject": subject["display"], "subject_kind": subject["kind"],
+                "subject_id": subject["id"] if subject["kind"] == "player" else None,
+                "role": role, "timeframe": timeframe, "filters": filters, "rank": None,
+            })
+            if out["answer"] is None:
+                out["answer"], out["summary_stats"] = entries[0], _summary(totals)
+                out["game_log"] = log
+        if not entries:
+            return out
+        out["comparison"] = out["comparison"] or entries
+
+        if len(subjects) == 1 and subjects[0]["kind"] == "player" and not (
+            ask.all_seasons or history.filtered(ask)
+        ):
+            board = board or _history_board(ask, role)
+            spot = next((r for r in board if r["player_id"] == subjects[0]["id"]), None)
+            if spot and spot["value"]:
+                out["answer"]["rank"] = f"{_ordinal(spot['rank'])} of {len(board)}"
+    except history.CantAnswer as exc:
+        out |= {"answer": None, "comparison": [], "game_log": [], "summary_stats": None}
+        out["notes"].append(str(exc))
+        return out
+    out["notes"].append("from MLB's official totals — pitch-by-pitch detail is only loaded "
+                        "for the latest season")
+    return out
+
+
+# ---------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------
 
@@ -392,7 +559,7 @@ def answer(question: str, today: date | None = None) -> dict:
     out: dict = {
         "query": ask.raw, "query_type": "player_stat", "answer": None,
         "comparison": [], "game_log": [], "truncated": False,
-        "summary_stats": None, "notes": list(ask.notes), "suggestions": [],
+        "summary_stats": None, "notes": list(ask.notes), "alternatives": [],
         "data_through": None,
     }
     if spec.get("unsupported"):
@@ -422,12 +589,22 @@ def answer(question: str, today: date | None = None) -> dict:
 
         subjects = []
         for name in ask.subjects:
-            found = resolve_subject(name)
+            # A bare "rodriguez hits" means a hitter. Strikeouts and walks are
+            # as much a pitcher's, so those go to whoever has worked most.
+            side = ask.role or (None if ask.stat in ("strikeout", "walk") else "batter")
+            found = resolve_subject(name, side)
             if found:
                 subjects.append(found)
+                names, matched = found.get("others", []), found.get("matched", name)
+                if found.get("ignored"):
+                    out["notes"].append(
+                        f"didn't understand “{found['ignored']}”, so it isn't part of this answer")
             else:
                 out["notes"].append(f"couldn't find “{name}” in the warehouse")
-                out["suggestions"] += suggest(name)
+                names, matched = suggest(name), name
+            out["alternatives"] += [
+                {"name": n, "query": reask(ask.raw, matched, n)} for n in names
+            ]
         if not subjects and not ask.leaderboard:
             return out
 
@@ -436,6 +613,8 @@ def answer(question: str, today: date | None = None) -> dict:
         if role is None:
             player = next((s for s in subjects if s["kind"] == "player"), None)
             role = "pitcher" if player and player["pit_n"] > player["bat_n"] else "batter"
+        if not _loaded(conn, ask):
+            return _from_history(out, ask, role, subjects)
         timeframe, filters = _describe(ask, role)
 
         # ── leaderboard, optionally scoped to one club ─────────────────
@@ -498,13 +677,14 @@ def answer(question: str, today: date | None = None) -> dict:
 
 
 def _summary(totals: dict) -> dict:
+    known = lambda k: None if totals[k] is None else int(totals[k])  # noqa: E731
     return {
         "total": int(totals["total"] or 0),
         "denom": int(totals["denom"] or 0),
-        "home": int(totals["home"] or 0),
-        "road": int(totals["road"] or 0),
-        "vs_lhp": int(totals["vs_lhp"] or 0),
-        "vs_rhp": int(totals["vs_rhp"] or 0),
+        "home": known("home"),
+        "road": known("road"),
+        "vs_lhp": known("vs_lhp"),
+        "vs_rhp": known("vs_rhp"),
         "games": int(totals["games"] or 0),
         "first_date": totals["first_date"],
         "last_date": totals["last_date"],

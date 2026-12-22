@@ -41,11 +41,11 @@ function Section({
     <div>
       <Link
         href={`/stats/${id}`}
-        className="block text-[11px] tracking-[0.2em] text-ink hover:text-accent hover:underline"
+        className="block text-[12px] tracking-widest text-ink hover:text-accent hover:underline"
       >
         {label}
       </Link>
-      <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] tabular-nums">
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] tabular-nums">
         {years.map((y, i) => (
           <span key={y} className="flex items-center gap-1.5">
             {i > 0 && <span className="text-line">|</span>}
@@ -82,7 +82,7 @@ export default function StatsMenu({ current }: { current: number }) {
     <div className="group relative shrink-0">
       <Link
         href="/stats/player-batting"
-        className="flex h-9 items-center gap-1 border border-line px-2 lg:h-7 text-[11px] tracking-wider text-ink-2 group-focus-within:border-accent group-focus-within:text-ink group-hover:border-accent group-hover:text-ink"
+        className="flex h-9 items-center gap-1 border border-line px-2 lg:h-7 text-[12px] tracking-wider text-ink-2 group-focus-within:border-accent group-focus-within:text-ink group-hover:border-accent group-hover:text-ink"
       >
         STATISTICS
         <span aria-hidden className="text-[8px] leading-none">▼</span>
@@ -104,13 +104,13 @@ export default function StatsMenu({ current }: { current: number }) {
           <div className="space-y-1.5 border-t border-line pt-2">
             <Link
               href="/stats/top"
-              className="block text-[11px] tracking-[0.2em] text-ink hover:text-accent hover:underline"
+              className="block text-[12px] tracking-widest text-ink hover:text-accent hover:underline"
             >
               TOP PERFORMERS
             </Link>
             <Link
               href="/stats/custom"
-              className="block text-[11px] tracking-[0.2em] text-ink hover:text-accent hover:underline"
+              className="block text-[12px] tracking-widest text-ink hover:text-accent hover:underline"
             >
               CUSTOM LEADERBOARD
             </Link>

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Skeleton, SkeletonPanel } from "@/components/ui/Skeleton";
 import JsonLd, { breadcrumbs } from "@/components/JsonLd";
+import ClubBanner from "@/components/mlb/ClubBanner";
 import FavoriteStar from "@/components/mlb/FavoriteStar";
 import TeamTabs, { isTeamTab, type TeamTab } from "@/components/mlb/TeamTabs";
 import TeamHome from "@/components/mlb/TeamHome";
@@ -111,30 +112,30 @@ function Identity({
   ].filter(Boolean);
 
   return (
-    <div className="flex items-center gap-3 border border-line bg-surface px-3 py-3">
+    <ClubBanner teamId={t.id}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={teamLogo(t.id)}
         alt=""
-        width={36}
-        height={36}
-        className="h-9 w-9 shrink-0"
+        width={80}
+        height={80}
+        className="h-12 w-12 sm:h-20 sm:w-20 shrink-0"
       />
-      <div className="min-w-0">
+      <div className="relative min-w-0">
         <div className="flex items-center gap-2">
-          <h1 className="truncate text-base font-bold tracking-wider text-ink">
+          <h1 className="truncate text-lg font-bold sm:text-2xl tracking-wider text-ink">
             {t.name.toUpperCase()}
           </h1>
           <FavoriteStar id={t.id} name={t.name} />
         </div>
-        <p className="mt-1 truncate text-[11px] tracking-[0.2em] text-ink-3">
+        <p className="mt-1 truncate text-[12px] tracking-widest text-ink-3">
           {[`${season} SEASON`, ...facts].join(" · ")}
         </p>
       </div>
-      <div className="ml-auto shrink-0">
+      <div className="relative ml-auto shrink-0">
         <SeasonSelect value={season} first={first} last={last} />
       </div>
-    </div>
+    </ClubBanner>
   );
 }
 

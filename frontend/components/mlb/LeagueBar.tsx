@@ -37,7 +37,7 @@ import { ballotIndex, inPostseason, seasonOf, todayPT, worldSeriesOver } from "@
 
 /** One tab, so the ones at the end can't drift from the sections' chrome. */
 const TAB =
-  "flex h-9 shrink-0 items-center border border-line px-2 lg:h-7 text-[11px] tracking-wider text-ink-2 hover:border-accent hover:text-ink";
+  "flex h-9 shrink-0 items-center border border-line px-2 lg:h-7 text-[12px] tracking-wider text-ink-2 hover:border-accent hover:text-ink";
 
 /** The three day-of-games sections, folded under one tab once the World
  *  Series is over — a winter of empty slates doesn't earn three tabs. */
@@ -76,7 +76,7 @@ function HoverMenu({
     <div className="group relative hidden shrink-0 lg:block">
       <Link
         href={links[0].href}
-        className="flex h-9 items-center gap-1 border border-line px-2 lg:h-7 text-[11px] tracking-wider text-ink-2 group-focus-within:border-accent group-focus-within:text-ink group-hover:border-accent group-hover:text-ink"
+        className="flex h-9 items-center gap-1 border border-line px-2 lg:h-7 text-[12px] tracking-wider text-ink-2 group-focus-within:border-accent group-focus-within:text-ink group-hover:border-accent group-hover:text-ink"
       >
         {label}
         <span aria-hidden className="text-[8px] leading-none">▼</span>
@@ -87,7 +87,7 @@ function HoverMenu({
             <Link
               key={l.label}
               href={l.href}
-              className="block whitespace-nowrap text-[11px] tracking-[0.2em] text-ink hover:text-accent hover:underline"
+              className="block whitespace-nowrap text-[12px] tracking-widest text-ink hover:text-accent hover:underline"
             >
               {l.label}
             </Link>
@@ -158,7 +158,7 @@ function MoreMenu({ playoffs }: { playoffs: boolean }) {
             <Link
               key={l.href}
               href={l.href}
-              className="block whitespace-nowrap text-[11px] tracking-[0.2em] text-ink hover:text-accent hover:underline"
+              className="block whitespace-nowrap text-[12px] tracking-widest text-ink hover:text-accent hover:underline"
             >
               {l.label}
             </Link>

@@ -45,12 +45,12 @@ function StatLine({ w }: { w: MonthlyWinner }) {
   return (
     <>
       {w.hitting && (
-        <span className="block text-[11px] tabular-nums text-ink-3">
+        <span className="block text-[12px] tabular-nums text-ink-3">
           {hit[0]} G · {hit[1]}/{hit[2]}/{hit[3]} · {hit[4]} HR · {hit[5]} RBI
         </span>
       )}
       {w.pitching && (
-        <span className="block text-[11px] tabular-nums text-ink-3">
+        <span className="block text-[12px] tabular-nums text-ink-3">
           {pit[0]} G · {pit[1]}-{pit[2]} · {pit[3]} ERA · {pit[4]} SO
         </span>
       )}
@@ -66,8 +66,8 @@ function WinnerCell({ w, last }: { w: MonthlyWinner | null; last?: boolean }) {
           <span className="flex flex-wrap items-center gap-x-2 text-ink">
             <PlayerLink id={w.id}>{w.name}</PlayerLink>
             {w.teamId !== null && (
-              <span className="text-[11px] text-ink-2">
-                <TeamLink id={w.teamId} name={w.team} logo={false} />
+              <span className="text-[12px] text-ink-2">
+                <TeamLink id={w.teamId} name={w.team} />
               </span>
             )}
           </span>
@@ -123,7 +123,7 @@ export default async function MonthlyAward({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-[110rem] px-4">
       <section className="space-y-3 border-x border-line px-4 py-8 sm:px-8">
-        <h1 className="text-2xl tracking-[0.15em] text-ink">
+        <h1 className="text-2xl tracking-widest text-ink">
           MLB {award.label.toUpperCase()}
         </h1>
 
@@ -151,7 +151,7 @@ export default async function MonthlyAward({ id }: { id: string }) {
           </div>
         ))}
 
-        <p className="border border-line bg-bg px-3 py-2 text-[11px] leading-5 text-ink-3">
+        <p className="border border-line bg-bg px-3 py-2 text-[12px] leading-5 text-ink-3">
           Each line is the month the award was given for, not the season —
           March counted into April and October into September, the way the
           award is. A month MLB publishes no split for leaves the name alone.

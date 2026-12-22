@@ -266,7 +266,7 @@ export default function FreeAgentBoard({
           type="button"
           onClick={() => setF(BLANK)}
           disabled={!dirty}
-          className={`${FILTER_CONTROL} ml-auto tracking-[0.2em] ${
+          className={`${FILTER_CONTROL} ml-auto tracking-widest ${
             dirty
               ? "text-ink-2 hover:text-ink"
               : "cursor-default text-ink-3 opacity-50"

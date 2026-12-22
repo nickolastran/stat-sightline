@@ -69,7 +69,7 @@ function WinnerTable({
               {w.teamId === null ? (
                 <span className="text-ink-3">{w.team}</span>
               ) : (
-                <TeamLink id={w.teamId} name={w.team} logo={false} />
+                <TeamLink id={w.teamId} name={w.team} />
               )}
             </td>
             <td className={`${id} text-ink-3`}>{w.league || "—"}</td>
@@ -124,11 +124,11 @@ export default async function AwardPage({
     <div className="mx-auto max-w-[110rem] px-4">
       <section className="space-y-3 border-x border-line px-4 py-8 sm:px-8">
         <div>
-          <p className="text-xs tracking-[0.3em] text-ink-3">AWARD</p>
-          <h1 className="mt-2 text-2xl tracking-[0.15em] text-ink">
+          <p className="text-xs tracking-widest text-ink-3">AWARD</p>
+          <h1 className="mt-2 text-2xl tracking-widest text-ink">
             {table.season} {table.label.toUpperCase()}
           </h1>
-          <p className="mt-2 text-[11px] tracking-widest text-ink-3">
+          <p className="mt-2 text-[12px] tracking-widest text-ink-3">
             {table.winners.length} WINNER
             {table.winners.length === 1 ? "" : "S"}
             {table.date && ` · AWARDED ${table.date}`}
@@ -154,7 +154,7 @@ export default async function AwardPage({
           ))
         )}
 
-        <p className="border border-line bg-bg px-3 py-2 text-[11px] leading-5 text-ink-3">
+        <p className="border border-line bg-bg px-3 py-2 text-[12px] leading-5 text-ink-3">
           <span className="font-bold text-ink">BOLD</span> figures led the
           league. <span className="font-bold italic text-ink">BOLD ITALIC</span>{" "}
           led all major leagues. MLB publishes the winner of a vote and not the

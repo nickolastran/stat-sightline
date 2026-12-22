@@ -27,7 +27,7 @@ export default function StandingsViews({
           key={v.id}
           href={`/league/${v.id}${query}`}
           aria-current={v.id === active ? "page" : undefined}
-          className={`border px-2 py-1 text-[11px] tracking-wide ${
+          className={`border px-2 py-1 text-[12px] tracking-wide ${
             v.id === active
               ? "border-accent bg-accent/15 font-bold text-ink"
               : "border-line text-ink-3 hover:bg-surface-2 hover:text-ink"

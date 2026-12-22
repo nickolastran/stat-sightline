@@ -142,7 +142,7 @@ function BallotTable({ ballot }: { ballot: Ballot }) {
               {r.teamId === null ? (
                 <span className="text-ink-3">{r.team}</span>
               ) : (
-                <TeamLink id={r.teamId} name={r.team} logo={false} />
+                <TeamLink id={r.teamId} name={r.team} />
               )}
             </td>
             <td className={`${num} text-ink`}>{r.vote.points}</td>
@@ -209,11 +209,11 @@ export default async function AwardSeasonPage({
     <div className="mx-auto max-w-[110rem] px-4">
       <section className="space-y-3 border-x border-line px-4 py-8 sm:px-8">
         <div>
-          <p className="text-xs tracking-[0.3em] text-ink-3">AWARDS</p>
-          <h1 className="mt-2 text-2xl tracking-[0.15em] text-ink">
+          <p className="text-xs tracking-widest text-ink-3">AWARDS</p>
+          <h1 className="mt-2 text-2xl tracking-widest text-ink">
             {season} AWARDS VOTING
           </h1>
-          <p className="mt-2 text-[11px] tracking-widest text-ink-3">
+          <p className="mt-2 text-[12px] tracking-widest text-ink-3">
             {ballots.length} BALLOTS · BBWAA
           </p>
         </div>
@@ -249,7 +249,7 @@ export default async function AwardSeasonPage({
           </div>
         ))}
 
-        <p className="border border-line bg-bg px-3 py-2 text-[11px] leading-5 text-ink-3">
+        <p className="border border-line bg-bg px-3 py-2 text-[12px] leading-5 text-ink-3">
           <span className="font-bold text-ink">BOLD</span> figures led the
           league. <span className="font-bold italic text-ink">BOLD ITALIC</span>{" "}
           led all major leagues. Voting results are the BBWAA&apos;s own,

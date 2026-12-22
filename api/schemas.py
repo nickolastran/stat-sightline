@@ -178,13 +178,20 @@ class AskGame(BaseModel):
 class AskSummary(BaseModel):
     total: int
     denom: int
-    home: int
-    road: int
-    vs_lhp: int
-    vs_rhp: int
+    # None where the source can't split that way under the question's filters.
+    home: int | None = None
+    road: int | None = None
+    vs_lhp: int | None = None
+    vs_rhp: int | None = None
     games: int
     first_date: date | None = None
     last_date: date | None = None
+
+
+class AskAlternative(BaseModel):
+    """Somebody else the question could have meant, and it re-asked of them."""
+    name: str
+    query: str
 
 
 class AskResponse(BaseModel):
@@ -196,7 +203,7 @@ class AskResponse(BaseModel):
     truncated: bool = False
     summary_stats: AskSummary | None = None
     notes: list[str] = []
-    suggestions: list[str] = []
+    alternatives: list[AskAlternative] = []
     data_through: date | None = None
 
 

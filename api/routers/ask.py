@@ -18,7 +18,7 @@ def ask(q: str = Query(..., min_length=2, max_length=200, description="plain-Eng
     """Answer one question about the pitch warehouse.
 
     A question we can parse but can't answer (an unknown player, a stat the
-    pitch table doesn't carry) comes back 200 with `notes`/`suggestions` — the
+    pitch table doesn't carry) comes back 200 with `notes`/`alternatives` — the
     card shows the miss and what to try instead, which a 404 can't.
     """
     try:

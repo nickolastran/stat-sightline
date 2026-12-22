@@ -11,6 +11,7 @@ from datetime import date
 
 import pytest
 
+from src.stat_sightline.query import history as H
 from src.stat_sightline.query import parse as P
 from src.stat_sightline.query import run as R
 
@@ -81,3 +82,90 @@ def test_ordinals():
     assert [R._ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21)] == [
         "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st"
     ]
+
+
+@pytest.fixture
+def roster(monkeypatch):
+    rows = R._index([
+        {"player_id": i, "full_name": name, "bat_n": bat, "pit_n": pit}
+        for i, (name, bat, pit) in enumerate([
+            ("Ohtani, Shohei", 2590, 1421), ("Smith, Will", 1363, 0),
+            ("Smith, Cade", 0, 1425), ("Smith, Josh", 1031, 0),
+            ("Contreras, William", 2400, 0), ("Contreras, Willson", 2000, 0),
+            ("De La Cruz, Elly", 2700, 0), ("De La Cruz, Bryan", 300, 0),
+            ("Witt Jr., Bobby", 2800, 0), ("Judge, Aaron", 1275, 0),
+            ("Acuña Jr., Ronald", 2000, 0),
+        ])
+    ])
+    monkeypatch.setattr(R, "_roster", lambda: rows)
+
+
+@pytest.mark.parametrize("typed,name", [
+    ("ohtani", "Shohei Ohtani"), ("ohtanni", "Shohei Ohtani"),
+    ("shoehi ohtani", "Shohei Ohtani"), ("willson contreras", "Willson Contreras"),
+    ("witt", "Bobby Witt Jr."), ("acuna", "Ronald Acuña Jr."),
+])
+def test_a_name_is_guessed_from_what_was_typed(roster, typed, name):
+    # Compared folded and without the suffix, however the name is stored.
+    got = R.resolve_subject(typed)["display"]
+    assert set(got.replace("Jr.", "").split()) == set(name.replace("Jr.", "").split())
+
+
+def test_a_shared_surname_offers_the_others(roster):
+    assert R.resolve_subject("smith", "batter")["others"] == ["Josh Smith", "Cade Smith"]
+    assert R.resolve_subject("smith", "pitcher")["display"] == "Cade Smith"
+    assert R.resolve_subject("will smith")["others"] == []
+
+
+def test_words_around_a_name_are_reported_not_fatal(roster):
+    s = R.resolve_subject("ohtani leadoff")
+    assert (s["display"], s["ignored"]) == ("Shohei Ohtani", "leadoff")
+    assert R.resolve_subject("xqzzy") is None
+
+
+def test_reask_swaps_only_the_name():
+    assert R.reask("de la cruz triples in july", "de la cruz", "Bryan De La Cruz") \
+        == "Bryan De La Cruz triples in july"
+    assert R.reask("Judge's homers", "judge", "Aaron Judge") == "Aaron Judge's homers"
+
+
+# ── seasons the warehouse doesn't hold ──────────────────────────────────
+
+def _game(day, home, opp, hr, ab=4, team=137):
+    line = {"homeRuns": hr, "hits": hr + 1, "doubles": 1, "triples": 0, "strikeOuts": 1,
+            "baseOnBalls": 0, "atBats": ab, "summary": ""}
+    return {"date": day, "isHome": home, "isWin": True, "team": {"id": team},
+            "opponent": {"id": opp}, "game": {"gamePk": 1}, "stat": line}
+
+
+@pytest.fixture
+def mlb(monkeypatch):
+    games = [_game("2025-04-01", True, 119, 1), _game("2025-07-04", False, 119, 2),
+             _game("2025-07-09", False, 115, 0)]
+    # A traded player: a row per club, then the total without one.
+    splits = [{"split": {"code": c}, "stat": {**games[0]["stat"], "homeRuns": n}, **t}
+              for c in ("vl", "vr", "h", "a") for n, t in ((9, {}), (4, {"team": {"id": 1}}))]
+    monkeypatch.setattr(H, "_splits", lambda path, **kw:
+                        games if kw["stats"] == "gameLog" else splits)
+
+
+@pytest.mark.parametrize("filters,total", [
+    ({}, 3), ({"opponent": "LAD"}, 3), ({"opponent": "COL"}, 0), ({"venue": "LAD"}, 2),
+    ({"venue": "SF"}, 1), ({"home_away": "away"}, 2),
+    ({"date_from": date(2025, 7, 1), "date_to": date(2025, 7, 31)}, 2),
+    ({"vs_hand": "L"}, 9),
+])
+def test_history_applies_the_filters(mlb, filters, total):
+    ask = P.Ask(raw="", season=2025, **filters)
+    totals, _ = H.subject_totals(ask, "pitcher", {"kind": "player", "id": 1})
+    assert totals["total"] == total
+
+
+def test_history_refuses_what_it_cannot_filter(mlb):
+    for bad in ({"vs_hand": "L", "opponent": "LAD"}, {"all_seasons": True, "venue": "SF"}):
+        with pytest.raises(H.CantAnswer):
+            H.subject_totals(P.Ask(raw="", season=2025, **bad), "batter",
+                             {"kind": "player", "id": 1})
+    with pytest.raises(H.CantAnswer):
+        H.value("rbi", {"homeRuns": 1})
+    assert H.value("single", _game("2025-04-01", True, 119, 1)["stat"]) == 0

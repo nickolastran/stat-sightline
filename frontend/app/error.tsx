@@ -27,7 +27,7 @@ export default function Error({
   return (
     <div className="mx-auto max-w-6xl px-4">
       <section className="border-x border-line px-4 py-8 sm:px-8">
-        <p className="mb-4 text-xs tracking-[0.3em] text-ink-3">ERROR // PAGE FAILED</p>
+        <p className="mb-4 text-xs tracking-widest text-ink-3">ERROR // PAGE FAILED</p>
         <div className="border border-line bg-surface p-6">
           <h1 className="text-sm font-bold tracking-widest text-crit">
             THIS PAGE DIDN&apos;T LOAD
@@ -37,7 +37,7 @@ export default function Error({
             TIME. IT IS MOST OFTEN MOMENTARY; TRY AGAIN.
           </p>
           {error.digest && (
-            <p className="mt-2 text-[11px] tracking-wider text-ink-3">
+            <p className="mt-2 text-[12px] tracking-wider text-ink-3">
               REF {error.digest}
             </p>
           )}

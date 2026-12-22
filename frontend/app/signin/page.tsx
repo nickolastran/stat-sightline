@@ -12,7 +12,7 @@ export default function SignInPage() {
   return (
     <div className="mx-auto max-w-6xl px-4">
       <section className="border-x border-line px-4 py-8 sm:px-8">
-        <p className="mb-4 text-xs tracking-[0.3em] text-ink-3">
+        <p className="mb-4 text-xs tracking-widest text-ink-3">
           SIGN IN // OPERATOR ACCESS
         </p>
         <div className="border border-line bg-surface p-6">

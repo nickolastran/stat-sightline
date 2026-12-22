@@ -10,6 +10,8 @@ stop() { trap - EXIT INT TERM; kill -INT $(jobs -p) 2>/dev/null; wait; }
 trap stop EXIT INT TERM
 
 .venv/bin/uvicorn api.main:app --reload --port 8001 &
-(cd frontend && exec npm run dev) &
+# Node gives each address 250ms to connect before calling it dead, which a slow
+# line to MLB's hosts overruns: every fetch then fails with ETIMEDOUT.
+(cd frontend && NODE_OPTIONS=--network-family-autoselection-attempt-timeout=5000 exec npm run dev) &
 
 wait -n

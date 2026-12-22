@@ -26,7 +26,7 @@ export default function Panel({
     <section className={`flex flex-col border border-line bg-surface ${className}`}>
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
         <Heading
-          className={`text-sm text-ink ${tight ? "tracking-wider" : "tracking-[0.25em]"}`}
+          className={`text-sm font-bold text-ink ${tight ? "tracking-wider" : "tracking-widest"}`}
         >
           {title}
         </Heading>

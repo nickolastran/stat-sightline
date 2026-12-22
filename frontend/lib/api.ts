@@ -308,13 +308,20 @@ export interface AskGame {
 export interface AskSummary {
   total: number;
   denom: number;
-  home: number;
-  road: number;
-  vs_lhp: number;
-  vs_rhp: number;
+  /** Null where the source can't split that way under the question's filters. */
+  home: number | null;
+  road: number | null;
+  vs_lhp: number | null;
+  vs_rhp: number | null;
   games: number;
   first_date: string | null;
   last_date: string | null;
+}
+
+/** Somebody else the question could have meant, and it re-asked of them. */
+export interface AskAlternative {
+  name: string;
+  query: string;
 }
 
 export interface AskResponse {
@@ -327,7 +334,8 @@ export interface AskResponse {
   summary_stats: AskSummary | null;
   /** Why the answer is what it is — unparsed stat, unknown name, empty slice. */
   notes: string[];
-  suggestions: string[];
+  /** Absent from an API older than this page — the two deploy apart. */
+  alternatives?: AskAlternative[];
   data_through: string | null;
 }
 

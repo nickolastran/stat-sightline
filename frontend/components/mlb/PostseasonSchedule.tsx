@@ -21,7 +21,7 @@ export default function PostseasonSchedule({ series }: { series: PostSeries[] })
     <div className="space-y-3">
       {series.map((s) => (
         <section key={s.id} className="border border-line">
-          <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line bg-surface-2 px-3 py-1.5 text-[11px] tracking-[0.2em] text-ink">
+          <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line bg-surface-2 px-3 py-1.5 text-[12px] tracking-widest text-ink">
             <span>
               {s.label}
               <span className="ml-2 text-ink-3">
@@ -41,7 +41,7 @@ export default function PostseasonSchedule({ series }: { series: PostSeries[] })
                 aria-label={`Game ${i + 1} — ${g.away.name} at ${g.home.name}`}
                 className="flex flex-col focus-visible:outline-2 focus-visible:outline-accent"
               >
-                <p className="mb-0.5 text-[11px] tracking-[0.15em] text-ink-3">
+                <p className="mb-0.5 text-[12px] tracking-widest text-ink-3">
                   GAME {i + 1} · {gameDay(g.startTime).toUpperCase()}
                 </p>
                 <GameCard game={g} className="hover:border-accent" />

@@ -33,7 +33,7 @@ export default function SegmentedControl<V extends string | number | null>({
   variant = "box",
   className = "",
 }: Props<V>) {
-  const pad = size === "lg" ? "px-4 py-2 text-xs" : "px-2 py-2 text-[11px] lg:py-1";
+  const pad = size === "lg" ? "px-4 py-2 text-xs" : "px-2 py-2 text-[12px] lg:py-1";
   const underline = variant === "underline";
   return (
     <div
@@ -53,7 +53,7 @@ export default function SegmentedControl<V extends string | number | null>({
             onClick={() => onChange(o.value)}
             className={
               underline
-                ? `-mb-px border-b-2 tracking-[0.2em] ${pad} ${
+                ? `-mb-px border-b-2 tracking-widest ${pad} ${
                     active
                       ? "border-accent font-bold text-ink"
                       : "border-transparent text-ink-3 hover:text-ink"

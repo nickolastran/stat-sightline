@@ -11,6 +11,7 @@ actually type ("ohtani homers against giants") without a parse tree.
 """
 from __future__ import annotations
 
+import difflib
 import re
 from dataclasses import dataclass, field
 from datetime import date
@@ -81,7 +82,7 @@ VENUE_ALIASES: dict[str, tuple[str, ...]] = {
     "SD":  ("petco park", "petco"),
     "SEA": ("t-mobile park", "safeco field"),
     "SF":  ("oracle park", "oracle", "at&t park"),
-    "STL": ("busch stadium", "busch"),
+    "STL": ("busch stadium", "at busch", "in busch"),
     "TB":  ("tropicana field", "the trop", "steinbrenner field"),
     "TEX": ("globe life field",),
     "TOR": ("rogers centre", "skydome"),
@@ -120,22 +121,28 @@ STAT_ALIASES: tuple[tuple[str, str], ...] = (
     ("average", "batting_average"),
     ("ba", "batting_average"),
     ("home runs", "home_run"), ("home run", "home_run"), ("homers", "home_run"),
+    ("homeruns", "home_run"), ("homerun", "home_run"), ("homered", "home_run"),
+    ("home-runs", "home_run"), ("home-run", "home_run"),
     ("homer", "home_run"), ("dingers", "home_run"), ("dinger", "home_run"),
     ("long balls", "home_run"), ("hr", "home_run"), ("hrs", "home_run"),
     ("runs batted in", "rbi"), ("rbis", "rbi"), ("rbi", "rbi"),
     ("stolen bases", "stolen_base"), ("stolen base", "stolen_base"),
     ("steals", "stolen_base"), ("sb", "stolen_base"),
     ("strikeouts", "strikeout"), ("strikeout", "strikeout"),
+    ("strike outs", "strikeout"), ("strike out", "strikeout"), ("struck out", "strikeout"),
     ("punchouts", "strikeout"), ("whiffs", "strikeout"),
     ("ks", "strikeout"), ("k", "strikeout"),
-    ("walks", "walk"), ("walk", "walk"), ("bb", "walk"),
+    ("walks", "walk"), ("walk", "walk"), ("walked", "walk"), ("bb", "walk"),
     ("base on balls", "walk"),
     ("doubles", "double"), ("double", "double"),
     ("triples", "triple"), ("triple", "triple"),
     ("singles", "single"), ("single", "single"),
     ("era", "era"),
-    ("hits", "hit"), ("hit", "hit"),
+    ("hits", "hit"),
     ("runs", "run"), ("run", "run"),
+    # Last: "hit" is usually the verb ("how many walks did soto hit"), so any
+    # stat the question actually names beats it.
+    ("hit", "hit"),
 )
 
 MONTHS = {
@@ -152,6 +159,7 @@ in into is it its many me much of off on or show many the their there this
 those to total up was were what when which who whom whose with
 against versus vs season seasons year years game games did-he he she they
 number count stats stat splits log logs record records
+allow allowed surrender surrendered throw threw score scored got
 """.split())
 
 ROLE_PITCHER_CUES = (
@@ -163,11 +171,15 @@ ROLE_BATTER_CUES = (
     "hitters", "batters", "sluggers",
 )
 
-LEADER_CUES = ("most", "top", "leaders", "leaderboard", "best", "who has", "who hit", "who led")
+LEADER_CUES = ("most", "highest", "top", "leaders", "leaderboard", "best", "who has", "who hit", "who led")
 
 # Stat words double as verbs ("did ohtani *hit*"), so a second copy left in the
 # residual is scaffolding, never part of a name.
 STAT_WORDS = frozenset(a for a, _ in STAT_ALIASES if " " not in a)
+
+# What a misspelled stat is matched against ("homeruns" -> "homruns"). Long
+# words only: a near miss on "dingers" or "singles" is Dingler or Ingle.
+FUZZY_STATS = {a: key for a, key in STAT_ALIASES if " " not in a and len(a) >= 8}
 
 
 @dataclass
@@ -199,6 +211,26 @@ def _strip(text: str, phrase: str) -> str:
     return re.sub(rf"(?<!\w){re.escape(phrase)}(?!\w)", " ", text, count=1)
 
 
+def _has(text: str, phrase: str) -> bool:
+    """`phrase` as whole words — "ever" is not in "severino"."""
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text) is not None
+
+
+def _find_stat(text: str) -> tuple[str, str] | None:
+    """The stat a question names -> (key, the text that named it).
+
+    A misspelling is tried before the bare verb: "homrusn did judge hit" is
+    about home runs, not hits.
+    """
+    named = next(((key, a) for a, key in STAT_ALIASES if _has(text, a)), None)
+    if named and named[1] != "hit":
+        return named
+    for word in text.split():
+        if close := difflib.get_close_matches(word, FUZZY_STATS, n=1, cutoff=0.82):
+            return FUZZY_STATS[close[0]], word
+    return named
+
+
 def _find_club(text: str, table: dict[str, tuple[str, ...]]) -> tuple[str, str] | None:
     """Longest alias in `table` that appears in `text` -> (code, alias)."""
     best: tuple[str, str] | None = None
@@ -211,6 +243,11 @@ def _find_club(text: str, table: dict[str, tuple[str, ...]]) -> tuple[str, str] 
     return best
 
 
+def _unpossess(word: str) -> str:
+    """"judge's" -> "judge", leaving the clubs that are spelled that way."""
+    return word if word in ("a's", "o's") else word.removesuffix("'s")
+
+
 def parse(question: str, today: date | None = None) -> Ask:
     """Parse a question into an `Ask`. Never raises — unknowns become notes."""
     today = today or date.today()
@@ -220,7 +257,7 @@ def parse(question: str, today: date | None = None) -> Ask:
 
     # ── time window ────────────────────────────────────────────────────
     for cue in ("career", "all time", "all-time", "all seasons", "ever", "lifetime"):
-        if cue in t:
+        if _has(t, cue):
             ask.all_seasons = True
             t = _strip(t, cue)
             break
@@ -249,7 +286,7 @@ def parse(question: str, today: date | None = None) -> Ask:
         ("righties", "R"), ("right-handers", "R"), ("right handed", "R"),
         ("right-handed", "R"), ("rhp", "R"),
     ):
-        if cue in t:
+        if _has(t, cue):
             ask.vs_hand = hand
             t = _strip(t, cue)
             break
@@ -280,30 +317,33 @@ def parse(question: str, today: date | None = None) -> Ask:
             t = _strip(_strip(t, hit[1]), m.group(1))
 
     # ── stat ───────────────────────────────────────────────────────────
-    for alias, key in STAT_ALIASES:
-        if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", t):
-            ask.stat = key
-            t = _strip(t, alias)
-            break
+    # "did ohtani hit" / "did cole allow" says which side of the ball is meant.
+    if re.search(r"(?<!\w)did .+ hit(?!\w)", t):
+        ask.role = "batter"
+    elif re.search(r"(?<!\w)did .+ (allow|give up|surrender|throw)(?!\w)", t):
+        ask.role = "pitcher"
+    if found := _find_stat(t):
+        ask.stat, alias = found
+        t = _strip(t, alias)
     else:
         ask.notes.append("no stat named in the question — showing home runs")
 
     # ── role ───────────────────────────────────────────────────────────
     for cue in ROLE_PITCHER_CUES:
-        if cue in t:
+        if _has(t, cue):
             ask.role = "pitcher"
             t = _strip(t, cue)
             break
     else:
         for cue in ROLE_BATTER_CUES:
-            if cue in t:
+            if _has(t, cue):
                 ask.role = "batter"
                 t = _strip(t, cue)
                 break
 
     # ── leaderboard vs. a named subject ────────────────────────────────
     for cue in LEADER_CUES:
-        if cue in t:
+        if _has(t, cue):
             ask.leaderboard = True
             t = _strip(t, cue)
             break
@@ -313,7 +353,7 @@ def parse(question: str, today: date | None = None) -> Ask:
     # its own, so anything left separates two people ("judge vs ohtani").
     for part in re.split(r"(?<!\w)(?:vs\.?|versus|compared to|and)(?!\w)", t):
         words = [
-            w for w in part.split()
+            w for w in (_unpossess(w) for w in part.split())
             if w not in STOPWORDS and w not in STAT_WORDS and not w.isdigit()
         ]
         name = " ".join(words).strip(" .-'")
@@ -346,6 +386,9 @@ def demo() -> None:
     a = parse("most home runs at fenway park")
     assert a.leaderboard and a.venue == "BOS", a
 
+    a = parse("highest batting average 2024")
+    assert a.leaderboard and a.season == 2024 and not a.subjects, a
+
     a = parse("aaron judge batting average on the road")
     assert a.stat == "batting_average" and a.home_away == "away", a
 
@@ -360,6 +403,21 @@ def demo() -> None:
 
     a = parse("ohtani career home runs")
     assert a.all_seasons and a.season is None and a.subjects == ["ohtani"], a
+
+    for q in ("how many homeruns did shohei ohtani hit this year",
+              "how many homruns did shohei ohtani hit"):
+        a = parse(q)
+        assert a.stat == "home_run" and a.role == "batter", a
+        assert a.subjects == ["shohei ohtani"], a
+
+    a = parse("how many hits did cole allow")
+    assert a.stat == "hit" and a.role == "pitcher" and a.subjects == ["cole"], a
+
+    a = parse("severino strikeouts")
+    assert not a.all_seasons and a.subjects == ["severino"], a
+
+    a = parse("busch homers at busch")
+    assert a.venue == "STL" and a.subjects == ["busch"], a
 
     a = parse("betts stolen bases")
     assert STATS[a.stat].get("unsupported"), a
