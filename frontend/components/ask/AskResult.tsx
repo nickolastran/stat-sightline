@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import MetricCard from "@/components/ui/MetricCard";
 import Panel from "@/components/ui/Panel";
 import PlayerLink from "@/components/mlb/PlayerLink";
-import type { AskAnswer, AskGame, AskLeader, AskResponse } from "@/lib/api";
+import type { AskAlternative, AskAnswer, AskGame, AskLeader, AskResponse } from "@/lib/api";
 
 /*
  * One answer card: the number, how it splits, and every play behind it.
@@ -118,23 +119,43 @@ function logColumns(role: "batter" | "pitcher"): Column<AskGame>[] {
   ];
 }
 
+/** The other people the question could have meant, one press from their answer. */
+function Alternatives({ label, options }: { label: string; options: AskAlternative[] }) {
+  if (options.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+      <span className="mr-1 text-ink-3">{label}</span>
+      {options.map((o) => (
+        <Link
+          key={o.query}
+          href={`/ask?q=${encodeURIComponent(o.query)}`}
+          /* Each one is a warehouse query; run it when it's pressed. */
+          prefetch={false}
+          className="border border-line bg-surface px-2 py-1 text-ink-2 hover:border-accent hover:text-ink"
+        >
+          {o.name}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export default function AskResult({ data }: { data: AskResponse }) {
   const { answer, summary_stats: s, comparison, game_log: log } = data;
+  const alternatives = data.alternatives ?? [];
 
   if (!answer) {
     return (
       <div className="border border-line bg-surface p-6">
-        <p className="text-sm text-ink">NO ANSWER FOR THAT ONE.</p>
+        <Alternatives label="DID YOU MEAN" options={alternatives} />
+        <p className={`text-sm text-ink ${alternatives.length > 0 ? "mt-4" : ""}`}>
+          NO ANSWER FOR THAT ONE.
+        </p>
         <ul className="mt-3 space-y-1 text-xs text-ink-2">
           {data.notes.map((n) => (
             <li key={n}>— {n}</li>
           ))}
         </ul>
-        {data.suggestions.length > 0 && (
-          <p className="mt-4 text-xs text-ink-3">
-            DID YOU MEAN: {data.suggestions.join(" · ")}
-          </p>
-        )}
       </div>
     );
   }
@@ -155,13 +176,15 @@ export default function AskResult({ data }: { data: AskResponse }) {
 
   return (
     <div className="space-y-4">
+      <Alternatives label="NOT WHO YOU MEANT?" options={alternatives} />
+
       {/* ── the answer ─────────────────────────────────────────────── */}
       <section className="border border-line bg-surface">
         <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-2">
-          <h2 className="text-[11px] tracking-[0.25em] text-ink-3">
+          <h2 className="text-[12px] tracking-widest text-ink-3">
             {answer.subject.toUpperCase()} — {answer.label.toUpperCase()}
           </h2>
-          <span className="text-[11px] tracking-wider text-ink-3">
+          <span className="text-[12px] tracking-wider text-ink-3">
             {answer.timeframe.toUpperCase()}
           </span>
         </header>
@@ -177,7 +200,7 @@ export default function AskResult({ data }: { data: AskResponse }) {
                 answer.subject
               )}
             </p>
-            <p className="mt-1 text-[11px] tracking-widest text-ink-3">
+            <p className="mt-1 text-[12px] tracking-widest text-ink-3">
               {answer.label.toUpperCase()}
               {answer.rank && ` · ${answer.rank.toUpperCase()}`}
             </p>
@@ -187,7 +210,7 @@ export default function AskResult({ data }: { data: AskResponse }) {
               {answer.filters.map((f) => (
                 <li
                   key={f}
-                  className="border border-line px-2 py-0.5 text-[11px] tracking-wider text-ink-2"
+                  className="border border-line px-2 py-0.5 text-[12px] tracking-wider text-ink-2"
                 >
                   {f.toUpperCase()}
                 </li>
@@ -196,7 +219,7 @@ export default function AskResult({ data }: { data: AskResponse }) {
           )}
         </div>
         {data.notes.length > 0 && (
-          <ul className="space-y-1 border-t border-line px-4 py-2 text-[11px] text-ink-3">
+          <ul className="space-y-1 border-t border-line px-4 py-2 text-[12px] text-ink-3">
             {data.notes.map((n) => (
               <li key={n}>— {n}</li>
             ))}
@@ -283,7 +306,7 @@ export default function AskResult({ data }: { data: AskResponse }) {
       <Panel
         title={`GAME LOG — ${answer.subject.toUpperCase()}`}
         right={
-          <span className="text-[11px] tracking-wider text-ink-3">
+          <span className="text-[12px] tracking-wider text-ink-3">
             {data.truncated ? "FIRST 200, NEWEST FIRST" : "NEWEST FIRST"}
           </span>
         }

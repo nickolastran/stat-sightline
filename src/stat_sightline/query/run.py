@@ -8,6 +8,7 @@ can never mean one thing in the total and another in the log.
 from __future__ import annotations
 
 import difflib
+import re
 import unicodedata
 from calendar import monthrange
 from datetime import date, timedelta
@@ -79,7 +80,8 @@ def _index(rows: list[dict]) -> list[dict]:
         r["display"] = display_name(r["full_name"])
         r["folded"] = _fold(r["display"])
         r["stored"] = _fold(r["full_name"])
-        r["last"] = _fold(r["full_name"].partition(",")[0])
+        # "Witt Jr., Bobby" is still asked for as "witt".
+        r["last"] = re.sub(r" (jr|sr|ii|iii|iv)\.?$", "", _fold(r["full_name"].partition(",")[0]))
     return rows
 
 
@@ -98,30 +100,80 @@ def search_players(
     return sorted(hits, key=lambda r: r[workload], reverse=True)[:limit]
 
 
-def resolve_player(name: str) -> tuple[dict | None, list[str]]:
-    """Match typed text to one player. Returns (player, suggestions).
+def resolve_player(name: str, role: str | None = None) -> tuple[dict | None, list[dict], str]:
+    """Guess who typed text means: (player, runners-up, the words that matched).
 
-    Substring first (people type last names), then a fuzzy pass for typos.
-    Ties break on workload — the Ohtani everyone means is the one with the
-    plate appearances.
+    Exact names first, then a surname, then part of a name, then typos. Text
+    around the name ("ohtani leadoff") doesn't sink the match. Ties break on
+    likeness to everything typed, then on workload on the side of the ball
+    asked about — the Smith everyone means is the one with the at-bats.
     """
     q = _fold(name)
     roster = _roster()
     if not q or not roster:
-        return None, []
+        return None, [], name
+    words = q.split()
+    lasts = [r["last"] for r in roster]
 
-    hits = [r for r in roster if r["folded"] == q or r["last"] == q]
-    if not hits:
-        hits = [r for r in roster if q in r["folded"]]
-    if not hits:
+    def surname(word: str) -> list[dict]:
+        return [r for r in roster if r["last"] == word]
+
+    def exact() -> tuple[list[dict], str]:
+        """The longest run of words that is a whole name or a surname."""
+        for n in range(len(words), 1, -1):
+            for i in range(len(words) - n + 1):
+                run = " ".join(words[i:i + n])
+                if hits := [r for r in roster if run in (r["folded"], r["last"])]:
+                    return hits, run
+        # A surname comes last, so the final word is the likeliest one.
+        return surname(words[-1]), q
+
+    def partial() -> tuple[list[dict], str]:
+        return [r for r in roster if q in r["folded"]], q
+
+    def typo() -> tuple[list[dict], str]:
         close = set(difflib.get_close_matches(q, [r["folded"] for r in roster], n=5, cutoff=0.72))
-        close |= set(difflib.get_close_matches(q, [r["last"] for r in roster], n=5, cutoff=0.8))
-        hits = [r for r in roster if r["folded"] in close or r["last"] in close]
-    if not hits:
-        return None, []
+        return [r for r in roster if r["folded"] in close], q
 
-    hits.sort(key=lambda r: r["bat_n"] + r["pit_n"], reverse=True)
-    return hits[0], [r["display"] for r in hits[1:6]]
+    def any_word() -> tuple[list[dict], str]:
+        for w in reversed(words):
+            if hits := surname(w):
+                return hits, w
+        for w in reversed(words):
+            if close := difflib.get_close_matches(w, lasts, n=5, cutoff=0.75):
+                return [r for r in roster if r["last"] in close], w
+        return [], q
+
+    for attempt in (exact, partial, typo, any_word):
+        hits, matched = attempt()
+        if hits:
+            break
+    else:
+        return None, [], name
+
+    def work(r: dict) -> int:
+        return {"batter": r["bat_n"], "pitcher": r["pit_n"]}.get(role, r["bat_n"] + r["pit_n"])
+
+    def likeness(r: dict) -> float:
+        # One word is matched on the surname; more, on the whole name.
+        against = r["folded"] if " " in matched else r["last"]
+        return round(difflib.SequenceMatcher(None, matched, against).ratio(), 2)
+
+    # Nobody on record on that side of the ball ranks behind anyone who is.
+    hits.sort(key=lambda r: (work(r) > 0, likeness(r), work(r)), reverse=True)
+    best = hits[0]
+    others, seen = [], {best["display"]}
+    for r in hits[1:]:
+        # A namesake can't be asked for by name, so offering one leads nowhere.
+        if r["display"] not in seen and r["bat_n"] + r["pit_n"] > 0:
+            seen.add(r["display"])
+            others.append(r)
+    # The words that belong to the player, so a surname match gives the rest back.
+    if matched == q and len(words) > 1:
+        theirs = [w for w in words
+                  if difflib.get_close_matches(w, best["folded"].split(), n=1, cutoff=0.6)]
+        matched = " ".join(theirs) or q
+    return best, others[:5], matched
 
 
 def suggest(name: str) -> list[str]:
@@ -132,16 +184,38 @@ def suggest(name: str) -> list[str]:
     return [by_folded[c] for c in close]
 
 
-def resolve_subject(name: str) -> dict | None:
+def reask(question: str, matched: str, name: str) -> str:
+    """The same question about somebody else: `matched`'s words become `name`."""
+    todo = [w.strip(".-") for w in matched.split()]
+    placed = False
+
+    def swap(m: re.Match) -> str:
+        nonlocal placed
+        # The question may carry accents the matched words have lost.
+        word = _fold(m.group()).strip(".-")
+        if word not in todo:
+            return m.group()
+        todo.remove(word)
+        first, placed = not placed, True
+        return name if first else ""
+
+    out = re.sub(r"[\w.\-]+", swap, question)
+    return re.sub(r"\s+", " ", out).strip() if placed else f"{name} {question}"
+
+
+def resolve_subject(name: str, role: str | None = None) -> dict | None:
     """A subject is a club if the text names one, otherwise a player."""
     folded = _fold(name)
     for code, aliases in TEAM_ALIASES.items():
         if folded in aliases:
             return {"kind": "team", "id": code, "display": TEAM_NAMES[code]}
-    player, _ = resolve_player(name)
+    player, others, matched = resolve_player(name, role)
     if player:
+        used = matched.split()
         return {"kind": "player", "id": player["player_id"], "display": player["display"],
-                "bat_n": player["bat_n"], "pit_n": player["pit_n"]}
+                "bat_n": player["bat_n"], "pit_n": player["pit_n"],
+                "others": [r["display"] for r in others], "matched": matched,
+                "ignored": " ".join(w for w in folded.split() if w not in used)}
     return None
 
 
@@ -392,7 +466,7 @@ def answer(question: str, today: date | None = None) -> dict:
     out: dict = {
         "query": ask.raw, "query_type": "player_stat", "answer": None,
         "comparison": [], "game_log": [], "truncated": False,
-        "summary_stats": None, "notes": list(ask.notes), "suggestions": [],
+        "summary_stats": None, "notes": list(ask.notes), "alternatives": [],
         "data_through": None,
     }
     if spec.get("unsupported"):
@@ -422,12 +496,22 @@ def answer(question: str, today: date | None = None) -> dict:
 
         subjects = []
         for name in ask.subjects:
-            found = resolve_subject(name)
+            # A bare "rodriguez hits" means a hitter. Strikeouts and walks are
+            # as much a pitcher's, so those go to whoever has worked most.
+            side = ask.role or (None if ask.stat in ("strikeout", "walk") else "batter")
+            found = resolve_subject(name, side)
             if found:
                 subjects.append(found)
+                names, matched = found.get("others", []), found.get("matched", name)
+                if found.get("ignored"):
+                    out["notes"].append(
+                        f"didn't understand “{found['ignored']}”, so it isn't part of this answer")
             else:
                 out["notes"].append(f"couldn't find “{name}” in the warehouse")
-                out["suggestions"] += suggest(name)
+                names, matched = suggest(name), name
+            out["alternatives"] += [
+                {"name": n, "query": reask(ask.raw, matched, n)} for n in names
+            ]
         if not subjects and not ask.leaderboard:
             return out
 

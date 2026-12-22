@@ -187,6 +187,12 @@ class AskSummary(BaseModel):
     last_date: date | None = None
 
 
+class AskAlternative(BaseModel):
+    """Somebody else the question could have meant, and it re-asked of them."""
+    name: str
+    query: str
+
+
 class AskResponse(BaseModel):
     query: str
     query_type: str              # player_stat | comparative | team_stat
@@ -196,7 +202,7 @@ class AskResponse(BaseModel):
     truncated: bool = False
     summary_stats: AskSummary | None = None
     notes: list[str] = []
-    suggestions: list[str] = []
+    alternatives: list[AskAlternative] = []
     data_through: date | None = None
 
 

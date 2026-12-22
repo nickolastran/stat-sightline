@@ -29,7 +29,7 @@ export default function AskBox({
       className="flex w-full"
     >
       <span
-        className="flex h-12 items-center border border-r-0 border-line bg-surface px-3 text-ink-3"
+        className="flex h-12 shrink-0 items-center whitespace-nowrap border border-r-0 border-line bg-surface px-3 text-ink-3"
         aria-hidden
       >
         ?_

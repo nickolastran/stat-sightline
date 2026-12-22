@@ -317,6 +317,12 @@ export interface AskSummary {
   last_date: string | null;
 }
 
+/** Somebody else the question could have meant, and it re-asked of them. */
+export interface AskAlternative {
+  name: string;
+  query: string;
+}
+
 export interface AskResponse {
   query: string;
   query_type: "player_stat" | "comparative" | "team_stat";
@@ -327,7 +333,8 @@ export interface AskResponse {
   summary_stats: AskSummary | null;
   /** Why the answer is what it is — unparsed stat, unknown name, empty slice. */
   notes: string[];
-  suggestions: string[];
+  /** Absent from an API older than this page — the two deploy apart. */
+  alternatives?: AskAlternative[];
   data_through: string | null;
 }
 
