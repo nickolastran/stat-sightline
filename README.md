@@ -17,6 +17,11 @@ pybaseball ──► ETL (pandas) ──► PostgreSQL ──► FastAPI ──�
                      └─ scoreboard / standings / teams / games ─┘
 ```
 
+| | |
+| --- | --- |
+| ![Pitching module: one pitcher's pitch locations and movement](docs/screenshots/pitcher.png) | ![Playoff bracket with title odds](docs/screenshots/bracket.png) |
+| ![Standings with projected finishes](docs/screenshots/standings.png) | ![A club's offseason: players added and lost, with WAR and salary](docs/screenshots/offseason.png) |
+
 ## Layout
 
 | Path | What's there |
@@ -239,13 +244,22 @@ every remaining game to answer, and a retrain invalidates it without a restart.
   strikeouts are a single whole-league box score read each. A game whose log
   can't be had drops out rather than taking the tab down
 - `/team/[id]/[[...tab]]` — one club: `home`, `schedule`, `stats`, `roster`,
-  `splits`, `injuries`, `transactions`. Each tab is a link to its own
-  server-rendered payload rather than local state, so it prefetches and the URL
-  is shareable
+  `splits`, `injuries`, `transactions`, `offseason` (the forty-man on the
+  season's last day against today's: who came and went, with their WAR and
+  salary). Each tab is a link to its own server-rendered payload rather than
+  local state, so the URL is shareable
 - `/player/[id]/[[...tab]]` — one player: `overview`, `stats`, `bio`, `splits`,
   `gamelog`. Same trade as the club tabs, except these carry the query string
   across — season and stat group are picked once, for whichever section is
-  being read
+  being read. Advanced analytics opens with the players whose Savant
+  percentiles sit closest
+- The club and player pages are cached for five minutes at their plain URLs.
+  A URL with a season or filter in it is rewritten in `next.config.ts` to an
+  uncached twin under `q/`, which renders the same page
+- `/milestones` — active players about a season or less from a round career
+  number (3,000 hits, 500 home runs, 3,000 strikeouts), closest first
+- `/my-players` — the players starred on their pages, with each one's season
+  and last game. The list is kept in the browser; there are no accounts
 - `/game/[pk]` — one game as three views over one payload (`gamecast`, `box`,
   `plays`): before first pitch, lineups, probables, season series and the
   clubs' form; while it's on, the count and base-out state, the live pitch
@@ -305,6 +319,9 @@ every remaining game to answer, and a retrain invalidates it without a restart.
 - `/api/games`, `/api/search` — same-origin proxies for the day's schedule and
   the header typeahead, both reusing `lib/mlb/`'s cached server fetch so the
   client scoreboard bar and search box never hit statsapi cross-origin
+- `/api/players`, `/api/player/[id]/spray`, `/api/player/[id]/streak` — what
+  the browser asks for after a cached page loads: the starred players' lines,
+  a hitter's spray chart, and the hot/cold badge
 
 Everything under `/league`, `/team`, `/player` and `/game` comes from the public
 MLB Stats API through `lib/mlb/`. Only `/ask`, the modules (`/pitcher`,
@@ -334,4 +351,7 @@ wrong answer is worse than a crash:
 | `matchupEdge.check.ts` | small samples pulled toward the league, the best and worst pitch the right way round, and the platoon split: a lefty weighted by the mix lefties see, a switch-hitter on the side opposite the pitcher |
 | `customQuery.check.ts` | the modules' filters as Savant parameters (two strikes is every two-strike count), pitcher boards led by the lowest allowed, and the sample floor |
 | `worldSeries.check.ts` | log5 and home field, the starters' swing, the rotation projection, and the series played out exactly |
+| `offseason.check.ts` | who counts as added or lost (a man re-signed never left), and which line of the transaction log says how |
+| `milestones.check.ts` | the next round number ahead of a career total, and when it is close enough to list |
+| `myPlayers.check.ts` | a traded player's season total rather than one club's half, his latest game, and what `?ids=` accepts |
 | `playoffs.check.ts` | the seeding: a division winner outranks every club that didn't win one, and the bracket doesn't reseed after the wild-card round |
