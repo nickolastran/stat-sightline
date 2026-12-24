@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { teamHref } from "@/lib/mlb";
 import { useFavoriteTeam } from "@/lib/useFavoriteTeam";
 

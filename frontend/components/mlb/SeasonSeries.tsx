@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { useState } from "react";
 import Notice from "@/components/ui/Notice";
 import Panel from "@/components/ui/Panel";

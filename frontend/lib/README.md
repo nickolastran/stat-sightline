@@ -14,6 +14,7 @@ from where, and why it's shaped that way.
 | `statcast.ts` | Savant's Statcast search: one player's season of pitches, or one pitcher-batter pair |
 | `abs.ts`, `batTracking.ts`, `spray.ts` | Savant's ABS page, bat-tracking board, and batted-ball coordinates |
 | `draft.ts`, `injuries.ts`, `minors.ts`, `salaries.ts` | One board each, off MLB (salaries off `data/salaries.csv`) |
+| `offseason.ts`, `milestones.ts`, `myPlayers.ts` | A club's winter, the milestone tracker, and the starred players' lines, off MLB |
 
 ## Models and calculations
 
@@ -30,14 +31,15 @@ from where, and why it's shaped that way.
 
 ## Hooks and site helpers
 
-`useSetParam`, `useTypeahead`, `useTimeZone`, `useFavoriteTeam`;
+`useSetParam`, `useTypeahead`, `useTimeZone`, `useFavoriteTeam`,
+`useFavoritePlayers` (both on `localStore.ts`, one value kept in the browser);
 `sortTable.ts`, `leagueSections.ts`, `site.ts`, `og.tsx`.
 
 ## Checks
 
 A file with logic worth pinning down has a `*.check.ts` beside it: a plain
 `node:assert` script with no runner and no fixtures, covering the cases where
-a plausible wrong answer is worse than a crash. There are 21.
+a plausible wrong answer is worse than a crash. There are 25.
 
 ```bash
 npx tsx lib/metrics.check.ts                     # one

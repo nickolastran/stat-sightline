@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { DocPage, DocSection } from "@/components/DocPage";
 
 export const metadata: Metadata = {
@@ -7,11 +7,11 @@ export const metadata: Metadata = {
   description: "What Stat//Sightline stores about you: almost nothing. No accounts, no analytics, no tracking.",
 };
 
-/* Keep in step with the code: lib/useFavoriteTeam.ts is the only thing the
-   site writes to a browser, and nothing here sends data to a third party. */
+/* Keep in step with the code: lib/useFavoriteTeam.ts and
+   lib/useFavoritePlayers.ts are the only things the site writes to a browser, and nothing here sends data to a third party. */
 export default function PrivacyPage() {
   return (
-    <DocPage kicker="PRIVACY // WHAT WE KEEP" title="PRIVACY POLICY" updated="NOV 12, 2026">
+    <DocPage kicker="PRIVACY // WHAT WE KEEP" title="PRIVACY POLICY" updated="DEC 23, 2026">
       <p>
         Stat//Sightline is a free baseball stats site. You don&apos;t need an account to
         use it, and it doesn&apos;t collect personal information. Here is everything it
@@ -22,9 +22,11 @@ export default function PrivacyPage() {
         <p>
           If you star a favorite team, its id and name are saved in your browser&apos;s
           local storage, and the id is copied into a <code>favoriteTeam</code> cookie
-          so pages can open filtered to that club. That&apos;s the only thing the site
-          saves. It stays on your device, and you can remove it by un-starring the
-          team or clearing this site&apos;s data in your browser.
+          so pages can open filtered to that club. If you star players, their ids are
+          saved in local storage too, and sent to the site&apos;s own server to look up
+          their stats when you open My Players. That&apos;s all the site saves. It
+          stays on your device, and you can remove it by un-starring the team or
+          players, or clearing this site&apos;s data in your browser.
         </p>
       </DocSection>
 

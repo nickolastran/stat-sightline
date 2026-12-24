@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { ordinal, teamStatText, type RankedStat } from "@/lib/mlb";
 

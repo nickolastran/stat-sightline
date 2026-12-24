@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 /*
  * Every notFound() on the site — an unknown player, club, award or section —

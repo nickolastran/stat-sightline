@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Panel from "@/components/ui/Panel";
 import {
   Table,

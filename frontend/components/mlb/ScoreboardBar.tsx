@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { motion } from "framer-motion";
-import { sortGames, todayPT, type Game } from "@/lib/mlb";
+import { scoresMoving, sortGames, todayPT, type Game } from "@/lib/mlb";
 import GameCard from "@/components/mlb/GameCard";
 import DatePicker from "@/components/ui/DatePicker";
 import { SkeletonGameCard } from "@/components/ui/Skeleton";
@@ -15,7 +15,7 @@ import { useFavoriteTeam } from "@/lib/useFavoriteTeam";
  * the date button opens a month calendar to jump to any day, and a card
  * navigates to that game's box score page. Games load client-side from the
  * same-origin /api/games proxy, with motion skeletons so the strip never
- * looks frozen.
+ * looks frozen, and re-read each minute while a game is on.
  */
 
 const CARD_W = 228; // 220px card + 8px gap — the minimum arrow step
@@ -52,6 +52,7 @@ export default function ScoreboardBar({ start }: { start?: string | null }) {
   const [arrows, setArrows] = useState({ prev: false, next: false });
   const fav = useFavoriteTeam()?.id;
 
+  const loading = games === null;
   const stripRef = useRef<HTMLDivElement>(null);
 
   /* The bar can sit open across midnight, so the game day is polled rather
@@ -88,6 +89,28 @@ export default function ScoreboardBar({ start }: { start?: string | null }) {
     };
   }, [date]);
 
+  /* Scores, kept current — asked again each minute, but only with the tab on
+     screen and a game that could have moved. A read that fails leaves the
+     last scores standing. */
+  useEffect(() => {
+    if (!games) return;
+    let alive = true;
+    const tick = () => {
+      if (document.hidden || !scoresMoving(games, Date.now())) return;
+      fetch(`/api/games?date=${date}`)
+        .then((r) => r.json())
+        .then((d) => alive && !d.error && setGames(d.games ?? []))
+        .catch(() => {});
+    };
+    const id = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      alive = false;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [date, games]);
+
   /* ── Arrow paging ─────────────────────────────────────────── */
 
   const syncArrows = useCallback(() => {
@@ -105,7 +128,9 @@ export default function ScoreboardBar({ start }: { start?: string | null }) {
     const ro = new ResizeObserver(syncArrows);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [games, syncArrows]);
+    // On loading rather than on the games: a score coming in must not throw
+    // the rail back to its first card.
+  }, [date, loading, syncArrows]);
 
   const page = (dir: -1 | 1) => {
     const el = stripRef.current;
@@ -115,7 +140,6 @@ export default function ScoreboardBar({ start }: { start?: string | null }) {
     el.scrollBy({ left: dir * step, behavior: "smooth" });
   };
 
-  const loading = games === null;
   /* The favourite club's game leads the rail; the rest keep their order
      (the sort is stable). Two games on a doubleheader day both move up. */
   const isFav = (g: Game) => g.away.id === fav || g.home.id === fav;

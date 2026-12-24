@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { FAVORITE_COOKIE } from "@/lib/site";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Panel from "@/components/ui/Panel";

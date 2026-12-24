@@ -6,13 +6,14 @@ import JsonLd, { breadcrumbs } from "@/components/JsonLd";
 import { Skeleton, SkeletonPanel, SkeletonTiles } from "@/components/ui/Skeleton";
 import ClubBanner from "@/components/mlb/ClubBanner";
 import SeasonSelect from "@/components/mlb/SeasonSelect";
-import SprayChart from "@/components/mlb/SprayChart";
+import Freshen from "@/components/mlb/Freshen";
+import { PlayerSpray, StreakBadge } from "@/components/mlb/PlayerSavant";
+import SimilarPlayers from "@/components/mlb/SimilarPlayers";
+import FavoritePlayerStar from "@/components/mlb/FavoritePlayerStar";
 import StatcastPanels from "@/components/mlb/StatcastPanels";
 import { getPercentiles } from "@/lib/advanced";
-import { getSeasonPAs, getSeasonPitches, STATCAST_FIRST_SEASON } from "@/lib/statcast";
+import { getSeasonPitches, STATCAST_FIRST_SEASON } from "@/lib/statcast";
 import { BAT_TRACKING_FIRST_SEASON, getBatTracking } from "@/lib/batTracking";
-import { gameLines, rollText, streak, type RollRole } from "@/lib/rolling";
-import { getHomePark, getSprayHits } from "@/lib/spray";
 import ParamTabs from "@/components/mlb/ParamTabs";
 import ParamSelect from "@/components/mlb/ParamSelect";
 import PlayerTabs, {
@@ -79,7 +80,14 @@ import {
  * pays only for its own payload — the same shape the club's page takes. Only
  * identity is awaited before rendering; the body streams in behind a skeleton,
  * which is also what keeps the 404 honest.
+ *
+ * A URL with no query string is cached whole for five minutes, built the first
+ * time it is asked for: `force-static` hands the page no searchParams and
+ * keeps its uncached MLB reads from making it a per-request one. A URL with a
+ * query goes to `q/`, this same page rendered fresh — see next.config.ts.
  */
+export const dynamic = "force-static";
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,
@@ -108,22 +116,6 @@ function Unavailable({ what }: { what: string }) {
     <p className="border border-line bg-bg px-3 py-6 text-center text-xs text-ink-3">
       {what} UNAVAILABLE — MLB API UNREACHABLE
     </p>
-  );
-}
-
-/** HOT or COLD off his rolling xwOBA, this season and only while it is going. */
-async function StreakBadge({ id, role }: { id: number; role: RollRole }) {
-  const today = todayPT();
-  const pas = await getSeasonPAs(id, seasonOf(today), role).catch(() => []);
-  const s = streak(gameLines(pas, role), role, today);
-  if (!s) return null;
-  return (
-    <span
-      title={`xwOBA${role === "pitcher" ? " allowed" : ""} ${rollText("xwoba", s.value)} over his ${s.label} vs ${rollText("xwoba", s.season)} on the season`}
-      className={`shrink-0 border px-1.5 py-px text-[12px] font-bold tracking-wider ${s.hot ? "border-crit text-crit" : "border-accent text-accent"}`}
-    >
-      {s.hot ? "HOT" : "COLD"} · {s.label.toUpperCase()}
-    </span>
   );
 }
 
@@ -163,11 +155,8 @@ function Identity({ p }: { p: PlayerSummary }) {
           <h1 className="truncate text-lg font-bold sm:text-2xl tracking-wider text-ink">
             {p.name.toUpperCase()}
           </h1>
-          {/* Its own Savant read — never holds the bar up, and a dead feed
-              just means no badge. */}
-          <Suspense fallback={null}>
-            <StreakBadge id={p.id} role={p.pos === "P" ? "pitcher" : "batter"} />
-          </Suspense>
+          <FavoritePlayerStar id={p.id} name={p.name} />
+          <StreakBadge id={p.id} role={p.pos === "P" ? "pitcher" : "batter"} />
         </div>
         <p className="mt-1 truncate text-[12px] tracking-widest text-ink-3">
           {[p.team.toUpperCase(), ...facts].join(" · ")}
@@ -202,16 +191,6 @@ async function nextUp(teamId: number | null, game: Game | null) {
   };
 }
 
-/** Every hit of the career on the club's own park — Savant is slow, so this
- *  streams in on its own rather than holding the overview. */
-async function Spray({ player, seasons }: { player: PlayerSummary; seasons: number[] }) {
-  const [hits, park] = await Promise.all([
-    getSprayHits(player.id, seasons),
-    player.teamId ? getHomePark(player.teamId).catch(() => null) : null,
-  ]);
-  return <SprayChart hits={hits} park={park} />;
-}
-
 /**
  * A little of every other tab: what's next, how the season has gone in the
  * slices anyone checks first, the season against the career, and the last few
@@ -222,15 +201,15 @@ async function Overview({
   season,
   group,
   href,
-  seasons,
+  bats,
 }: {
   player: PlayerSummary;
   season: number;
   group: StatGroup;
   /** The player's URL prefix, for the SEE ALL links. */
   href: string;
-  /** Every season they batted in, for the spray chart — none for a pitcher. */
-  seasons: number[];
+  /** Whether they have a batting line, and so hits to chart. */
+  bats: boolean;
 }) {
   /* No fielding splits — MLB doesn't report one, so that dropdown falls back
      to the batting slices the rest of the page is being read with. */
@@ -305,17 +284,7 @@ async function Overview({
         career={career.total}
         href={`${href}/stats?group=${group}`}
       />
-      {seasons.length > 0 && (
-        <Suspense
-          fallback={
-            <SkeletonPanel right>
-              <Skeleton className="h-96 w-full" />
-            </SkeletonPanel>
-          }
-        >
-          <Spray player={player} seasons={seasons} />
-        </Suspense>
-      )}
+      {bats && <PlayerSpray id={player.id} teamId={player.teamId} />}
     </div>
   );
 }
@@ -359,7 +328,7 @@ async function TabBody({
             season={season}
             group={group}
             href={`/player/${id}`}
-            seasons={groups.includes("hitting") ? seasons : []}
+            bats={groups.includes("hitting") && seasons.length > 0}
           />
         );
       case "stats": {
@@ -417,20 +386,27 @@ async function TabBody({
         const role = group === "pitching" ? "pitcher" : "batter";
         const [pitches, percentiles, bat] = await Promise.all([
           getSeasonPitches(id, season, role),
-          getPercentiles(id, season, role).catch(() => ({ sections: [], league: null })),
+          getPercentiles(id, season, role).catch(() => ({
+            sections: [],
+            league: null,
+            similar: [],
+          })),
           role === "batter" && season >= BAT_TRACKING_FIRST_SEASON
             ? getBatTracking(id, season).catch(() => null)
             : null,
         ]);
         return (
-          <StatcastPanels
-            pitches={pitches}
-            percentiles={percentiles.sections}
-            league={percentiles.league}
-            role={role}
-            season={season}
-            bat={bat}
-          />
+          <>
+            <SimilarPlayers players={percentiles.similar} season={season} />
+            <StatcastPanels
+              pitches={pitches}
+              percentiles={percentiles.sections}
+              league={percentiles.league}
+              role={role}
+              season={season}
+              bat={bat}
+            />
+          </>
         );
       }
       case "gamelog": {
@@ -528,16 +504,9 @@ export default async function PlayerPage({
     Object.entries(sp).filter((e): e is [string, string] => !!e[1])
   ).toString();
 
-  let player: PlayerSummary | null;
-  try {
-    player = await getPlayer(playerId, season);
-  } catch {
-    return (
-      <div className="mx-auto max-w-[96rem] p-3">
-        <Unavailable what="PLAYER" />
-      </div>
-    );
-  }
+  /* Left to throw: a cached page that fails to rebuild goes on being served as
+     it last was, where a notice in its place would be cached instead. */
+  const player = await getPlayer(playerId, season);
   if (!player) notFound();
 
   /* Which lines this player has: a hitter's two, a pitcher's two, a two-way
@@ -610,6 +579,7 @@ export default async function PlayerPage({
 
   return (
     <div className="mx-auto max-w-[96rem] space-y-3 p-3">
+      <Freshen at={Date.now()} seconds={revalidate * 2} />
       <JsonLd
         data={breadcrumbs([
           ["Home", "/"],

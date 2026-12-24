@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Panel from "@/components/ui/Panel";
 import PlayerLink from "@/components/mlb/PlayerLink";
 import { teamLogo } from "@/lib/mlb";

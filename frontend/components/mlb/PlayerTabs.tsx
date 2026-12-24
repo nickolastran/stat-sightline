@@ -1,9 +1,9 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 /*
  * The player's sections. Links rather than local state, the same trade
  * TeamTabs makes: each tab is its own server-rendered payload, so switching
- * is a navigation Next can prefetch and a tab is linkable.
+ * is a navigation and a tab is linkable.
  *
  * Unlike the club's tabs these carry the query string across, because the
  * season and stat group are picked once and meant for whichever section is

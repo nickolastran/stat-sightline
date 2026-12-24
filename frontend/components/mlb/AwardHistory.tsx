@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { notFound } from "next/navigation";
 import Panel from "@/components/ui/Panel";
 import Glossary from "@/components/mlb/Glossary";

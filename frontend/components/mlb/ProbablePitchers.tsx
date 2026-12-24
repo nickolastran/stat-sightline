@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import GameStatus from "@/components/mlb/GameStatus";
 import {
   getArmIdentities,

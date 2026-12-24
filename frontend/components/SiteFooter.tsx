@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 /*
  * Site footer — attribution and provenance, on every page rather than only the

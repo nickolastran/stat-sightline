@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 /*
  * Module navigation. Each module carries the players already on screen

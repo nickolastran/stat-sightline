@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { teamColor, teamHref, teamLogo, type Division } from "@/lib/mlb";
 import {
   isSeeded,

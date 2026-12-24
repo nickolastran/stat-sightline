@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import TeamLink from "@/components/mlb/TeamLink";
 import { FALLBACK_TZ, gameStatus, type Game } from "@/lib/mlb";
 

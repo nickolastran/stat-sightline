@@ -1,9 +1,9 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { teamHref } from "@/lib/mlb";
 
 /*
  * The club's sections. Links rather than local state: each tab is its own
- * server-rendered payload, so switching is a navigation Next can prefetch and
+ * server-rendered payload, so switching is a navigation and
  * a tab is linkable — the same trade StandingsViews makes.
  */
 export const TEAM_TABS = [
@@ -14,6 +14,7 @@ export const TEAM_TABS = [
   { id: "splits", label: "SPLITS" },
   { id: "injuries", label: "INJURIES" },
   { id: "transactions", label: "TRANSACTIONS" },
+  { id: "offseason", label: "OFFSEASON" },
 ] as const;
 
 export type TeamTab = (typeof TEAM_TABS)[number]["id"];
