@@ -11,7 +11,12 @@ export async function GET(req: Request) {
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todayPT();
   try {
     const games = await getSchedule(date);
-    return Response.json({ date, games });
+    /* The rail re-asks every minute while games are on; half a minute at the
+       edge lets every reader's tab share the one answer. */
+    return Response.json(
+      { date, games },
+      { headers: { "Cache-Control": "public, s-maxage=30" } },
+    );
   } catch {
     return Response.json({ date, games: [], error: true }, { status: 502 });
   }

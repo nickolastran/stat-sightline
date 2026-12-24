@@ -8,7 +8,7 @@ data handed to them; fetching and math live in `lib/`. A component is
 | --- | --- |
 | `dashboard/` | The analysis modules. `Sidebar` (module nav), `PlayerModule` (loads a player: warehouse, else Savant), `DashboardClient` (owns the filter state, tiles, comparison), `FilterPanel`, `ZonePlot` (scatter / density / hot-cold, color by pitch type or result), `MovementPlot`, `ArsenalTable`, `QueryTable` (Custom Queries board + CSV) |
 | `mlb/` | The league site: scoreboard and game views (`LiveGame`, `Pregame`, `LineupCard`, `BoxScoreView`, `WinProbChart`), standings and playoffs (`Standings`, `PlayoffBracket`, `WorldSeriesForecast`), player and team panels, leaderboards, the stats boards (`AdvancedTable`, `CustomFilterBar`), Statcast panels (`SprayChart`, `SwingTakePanel`, `BatTrackingPanel`, `RollingChart`), and URL-bound controls (`ParamSelect`, `ParamTabs`, `ParamMultiSelect`, `SeasonSelect`) |
-| `ui/` | Generic pieces with no baseball in them: `Panel`, `MetricCard` (a stat tile, optionally with its change from a comparison), `DataTable` (sortable, windowed), `StatTable`, `SegmentedControl`, `DatePicker`/`Calendar`, `Skeleton`s, `Notice` |
+| `ui/` | Generic pieces with no baseball in them: `Panel`, `MetricCard` (a stat tile, optionally with its change from a comparison), `DataTable` (sortable, windowed), `StatTable`, `Link` (`next/link` without preloading; use it instead), `SegmentedControl`, `DatePicker`/`Calendar`, `Skeleton`s, `Notice` |
 | `ask/` | The question box, the answer card, copy-link |
 | `landing/` | The landing page's player search (also used as the modules' player picker) and access form |
 | root | `SiteFooter`, `ScrollToTop`, `JsonLd` (structured data) |

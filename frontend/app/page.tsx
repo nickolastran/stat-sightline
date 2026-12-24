@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import PlayerSearch from "@/components/landing/PlayerSearch";

@@ -180,6 +180,17 @@ export async function getGame(pk: number): Promise<Game | null> {
 /** Scoreboard order — live first, then upcoming, then finals; earliest first. */
 const STATE_ORDER: Record<string, number> = { Live: 0, Preview: 1, Final: 2 };
 
+/**
+ * Whether a day's scores can still move: a game is on, or its first pitch has
+ * come and the feed hasn't said so yet. What the scoreboard rail polls on.
+ */
+export const scoresMoving = (games: Game[], now: number): boolean =>
+  games.some(
+    (g) =>
+      g.state === "Live" ||
+      (g.state === "Preview" && Date.parse(g.startTime) <= now),
+  );
+
 export const sortGames = (games: Game[]): Game[] =>
   games
     .slice()

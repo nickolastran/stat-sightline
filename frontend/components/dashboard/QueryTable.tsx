@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import type { Role } from "@/lib/api";
 import type { QueryRow } from "@/lib/customQuery";
 import { fmt } from "@/lib/metrics";

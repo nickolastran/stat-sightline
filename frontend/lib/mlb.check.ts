@@ -34,6 +34,7 @@ import {
   heat,
   inProgress,
   notStarted,
+  scoresMoving,
   scoringPlays,
   seriesGames,
   winProbability,
@@ -1716,3 +1717,15 @@ assert.equal(qualifiesForTitle("pitching", { inningsPitched: "161.2" }, 162), fa
 assert.equal(qualifiesForTitle("fielding", { chances: 999 }, 162), false, "no fielding title");
 assert.equal(qualifiesForTitle("hitting", { plateAppearances: 5 }, 0), false, "no games, no title");
 console.log("qualifiesForTitle ok");
+
+/* ── scoresMoving: when the scoreboard rail re-asks ────────────────── */
+{
+  const at = (state: string, startTime: string) => ({ state, startTime }) as Game;
+  const now = Date.parse("2026-07-04T20:00:00Z");
+  assert.equal(scoresMoving([at("Final", "2026-07-04T17:00:00Z"), at("Live", "2026-07-04T19:00:00Z")], now), true);
+  assert.equal(scoresMoving([at("Preview", "2026-07-04T19:59:00Z")], now), true, "first pitch passed, feed still behind");
+  assert.equal(scoresMoving([at("Preview", "2026-07-04T23:00:00Z")], now), false, "nothing on yet");
+  assert.equal(scoresMoving([at("Final", "2026-07-04T17:00:00Z")], now), false);
+  assert.equal(scoresMoving([], now), false);
+}
+console.log("scoresMoving ok");

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import GameCard from "@/components/mlb/GameCard";
 import { gameDay } from "@/lib/mlb";
 import { seriesLine, type PostSeries } from "@/lib/playoffs";

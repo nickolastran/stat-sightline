@@ -5,6 +5,8 @@ import { Skeleton, SkeletonPanel } from "@/components/ui/Skeleton";
 import JsonLd, { breadcrumbs } from "@/components/JsonLd";
 import ClubBanner from "@/components/mlb/ClubBanner";
 import FavoriteStar from "@/components/mlb/FavoriteStar";
+import Freshen from "@/components/mlb/Freshen";
+import TeamOffseason from "@/components/mlb/TeamOffseason";
 import TeamTabs, { isTeamTab, type TeamTab } from "@/components/mlb/TeamTabs";
 import TeamHome from "@/components/mlb/TeamHome";
 import PlayerStatTables from "@/components/mlb/PlayerStatTables";
@@ -62,7 +64,11 @@ import {
  * back the header. That also keeps the 404 honest — see lib/mlb's note on
  * getTeamIdentity. A dead MLB API degrades to a notice inside the tab rather
  * than blanking the page.
+ *
+ * Cached the way the player page is — see the note there.
  */
+export const dynamic = "force-static";
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,
@@ -323,6 +329,8 @@ async function TabBody({
         return (
           <TransactionsPanel moves={await getTeamTransactions(id, season)} />
         );
+      case "offseason":
+        return <TeamOffseason id={id} season={season} />;
     }
   } catch {
     return <Unavailable what={tab.toUpperCase()} />;
@@ -383,16 +391,8 @@ export default async function TeamPage({
   if (tab && (tab.length > 1 || !isTeamTab(section))) notFound();
   const current = seasonOf(todayPT());
 
-  let team: TeamIdentity | null;
-  try {
-    team = await getTeamIdentity(teamId, current);
-  } catch {
-    return (
-      <div className="mx-auto max-w-7xl p-3">
-        <Unavailable what="TEAM" />
-      </div>
-    );
-  }
+  /* Left to throw, as the player page's is. */
+  const team = await getTeamIdentity(teamId, current);
   if (!team) notFound();
 
   /* One season for the whole page: the picker sits in the identity bar and
@@ -409,6 +409,7 @@ export default async function TeamPage({
 
   return (
     <div className="mx-auto max-w-7xl space-y-3 p-3">
+      <Freshen at={Date.now()} seconds={revalidate * 2} />
       <JsonLd
         data={breadcrumbs([
           ["Home", "/"],

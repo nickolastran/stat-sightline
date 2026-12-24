@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import DataTable, { type Column } from "@/components/ui/DataTable";
 import MetricCard from "@/components/ui/MetricCard";
 import Panel from "@/components/ui/Panel";
@@ -137,7 +137,6 @@ function Alternatives({ label, options }: { label: string; options: AskAlternati
           key={o.query}
           href={`/ask?q=${encodeURIComponent(o.query)}`}
           /* Each one is a warehouse query; run it when it's pressed. */
-          prefetch={false}
           className="border border-line bg-surface px-2 py-1 text-ink-2 hover:border-accent hover:text-ink"
         >
           {o.name}

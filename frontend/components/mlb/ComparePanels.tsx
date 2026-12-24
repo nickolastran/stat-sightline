@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Panel from "@/components/ui/Panel";
 import { Table, Row, Empty } from "@/components/ui/StatTable";
 import { useSetParam } from "@/lib/useSetParam";

@@ -27,6 +27,7 @@ import {
   pickCustomQuery,
   leagueRates,
   rankAgainst,
+  similarTo,
   type AdvRow,
 } from "./advanced";
 
@@ -276,3 +277,26 @@ console.log("advanced.check.ts rank OK");
   assert.ok(Math.abs(r.k! - 0.25) < 1e-9, "K% comes back a fraction");
   assert.deepEqual(leagueRates([]), { xwoba: null, k: null });
 }
+
+/* ── Similar players ─────────────────────────────────────────────────── */
+
+const KEYS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+const ranked = (id: number, name: string, vals: (number | "")[]) => ({
+  player_id: String(id),
+  player_name: name,
+  ...Object.fromEntries(KEYS.map((k, i) => [k, String(vals[i] ?? "")])),
+});
+const field = [
+  ranked(1, "Judge, Aaron", Array(10).fill(90)),
+  ranked(2, "Far, Off", Array(10).fill(10)),
+  ranked(3, "Close, Very", Array(10).fill(87)),
+  ranked(4, "Thin, Too", [90, 90, 90]),
+  ranked(5, "Near, Rather", [...Array(9).fill(90), 60]),
+];
+const pcts = (vals: number[]) => new Map(vals.map((v, i) => [KEYS[i], v]));
+const like = similarTo(1, pcts(Array(10).fill(90)), field);
+assert.deepEqual(like.map((p) => p.id), [3, 5, 2], "nearest first, never himself, never on three figures");
+assert.equal(like[0].name, "Very Close");
+assert.equal(like[0].gap, 3);
+assert.deepEqual(similarTo(4, pcts([90, 90, 90]), field), [], "too few figures to compare");
+console.log("similarTo ok");

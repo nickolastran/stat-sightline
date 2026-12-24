@@ -14,6 +14,21 @@ export const metadata: Metadata = {
  */
 const RELEASES: Release[] = [
   {
+    version: "v0.15.0",
+    date: "2026-12-23",
+    title: "Follow your players, and every club's winter.",
+    summary:
+      "Star players to keep them on one page, see who is closing in on a career milestone, and read each club's offseason at a glance.",
+    changes: [
+      { kind: "added", text: "My Players: star up to 30 players and see each one's season and last game in one place. Saved in your browser, no account needed.", href: "/my-players" },
+      { kind: "added", text: "Milestone tracker: active players closing in on 3,000 hits, 500 home runs, 3,000 strikeouts and more.", href: "/milestones" },
+      { kind: "added", text: "An OFFSEASON tab on every team page: who was added and lost, with the WAR and salary that went each way." },
+      { kind: "added", text: "Similar players, matched on Savant percentiles, under a player's advanced analytics." },
+      { kind: "improved", text: "The scoreboard along the top updates every minute while games are on." },
+      { kind: "improved", text: "Player and team pages open faster." },
+    ],
+  },
+  {
     version: "v0.14.0",
     date: "2026-11-21",
     title: "The 2026 awards, and an OFFSEASON tab.",

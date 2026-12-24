@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import Panel from "@/components/ui/Panel";
 import { AWARD_PAGES, ballotIndex } from "@/lib/mlb";
 

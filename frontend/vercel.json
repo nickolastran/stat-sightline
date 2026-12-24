@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/(?!robots\\.txt$).*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|[Ss]crapy|Google-|GoogleOther|Mediapartners|ia_archiver|[Ss]emrush|[Aa]hrefs|meta-external|ChatGPT-User|OAI-|Claude-|anthropic-ai|Perplexity|HeadlessChrome|python-requests|python-httpx|aiohttp|Go-http-client).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Twitterbot|Slackbot|Discordbot|LinkedInBot|TelegramBot|redditbot).*"
+        }
+      ],
+      "mitigate": { "action": "deny" }
+    }
+  ]
+}

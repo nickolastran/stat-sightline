@@ -22,6 +22,7 @@ const STATIC = [
   "/minors",
   "/draft",
   "/salaries",
+  "/milestones",
   "/free-agents",
   "/award",
   "/compare",

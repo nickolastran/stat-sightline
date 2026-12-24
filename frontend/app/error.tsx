@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 
 /*
  * Any page that throws while rendering — almost always an upstream (the MLB

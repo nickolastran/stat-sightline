@@ -1,10 +1,10 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { STANDINGS_VIEWS } from "@/lib/leagueSections";
 
 /*
  * STANDINGS / WILD CARD, above the table each of them belongs to. Links rather
  * than a SegmentedControl: the two are separate server-rendered routes, so
- * switching is a navigation Next can prefetch, not local state.
+ * switching is a navigation, not local state.
  *
  * The season and game type ride along in the query string, so switching views
  * stays on the year you were reading rather than snapping back to today.

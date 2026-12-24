@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import {
   ADV_VIEWS,
   MENU_SEASONS,

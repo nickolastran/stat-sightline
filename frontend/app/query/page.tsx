@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import QueryTable from "@/components/dashboard/QueryTable";
 import Sidebar from "@/components/dashboard/Sidebar";
 import Panel from "@/components/ui/Panel";

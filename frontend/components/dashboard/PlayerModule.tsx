@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import DashboardClient, { type Hitting } from "@/components/dashboard/DashboardClient";
 import {
   getPlayerPitches,

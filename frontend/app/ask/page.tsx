@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import AskBox from "@/components/ask/AskBox";
 import AskResult from "@/components/ask/AskResult";
 import CopyLink from "@/components/ask/CopyLink";

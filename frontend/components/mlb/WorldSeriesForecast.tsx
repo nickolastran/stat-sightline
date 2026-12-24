@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import MetricCard from "@/components/ui/MetricCard";
 import { getPlayoffOdds } from "@/lib/api";
 import { getArsenalBoards, getSideMix, lineupEdge, sideOf, type SideMix } from "@/lib/matchupEdge";

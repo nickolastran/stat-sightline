@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import { Roboto_Condensed } from "next/font/google";
 import { preconnect } from "react-dom";
 import SiteSearch from "@/components/mlb/SiteSearch";

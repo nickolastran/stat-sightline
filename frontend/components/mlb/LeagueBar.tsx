@@ -1,5 +1,6 @@
-import Link from "next/link";
+import Link from "@/components/ui/Link";
 import StatsMenu from "@/components/mlb/StatsMenu";
+import MyPlayersLink from "@/components/mlb/MyPlayersLink";
 import MyTeamLink from "@/components/mlb/MyTeamLink";
 import { LEAGUE_SECTIONS } from "@/lib/leagueSections";
 import { ballotIndex, inPostseason, seasonOf, todayPT, worldSeriesOver } from "@/lib/mlb";
@@ -58,6 +59,7 @@ const OFFSEASON_LINKS = (season: number) => [
     ? [{ href: `/award/${season}`, label: `${season} AWARDS` }]
     : []),
   { href: "/salaries", label: "SALARIES" },
+  { href: "/milestones", label: "MILESTONES" },
 ];
 
 /*
@@ -151,6 +153,7 @@ function MoreMenu({ playoffs }: { playoffs: boolean }) {
             { href: "/draft", label: "DRAFT TRACKER" },
             { href: "/injuries", label: "INJURY REPORT" },
             { href: "/salaries", label: "SALARIES" },
+            { href: "/milestones", label: "MILESTONES" },
             { href: "/compare", label: "COMPARE PLAYERS" },
             { href: "/compare/teams", label: "COMPARE TEAMS" },
             { href: "/award", label: "AWARDS INDEX" },
@@ -220,6 +223,7 @@ export default async function LeagueBar() {
         )}
         <StatsMenu current={seasonOf(today)} />
         <MyTeamLink className={TAB} />
+        <MyPlayersLink className={TAB} />
         <MoreMenu playoffs={!live} />
       </div>
     </div>

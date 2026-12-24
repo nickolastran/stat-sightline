@@ -323,14 +323,19 @@ export function leagueRates(rows: Record<string, string>[]): LeagueRates {
 }
 
 /**
- * One player's percentile card for a season, every figure on it — and the
- * league's rates, which come off the same every-player board for free.
+ * One player's percentile card for a season, every figure on it — and, off
+ * the same boards for free, the league's rates and the players whose cards
+ * look most like it.
  */
 export async function getPercentiles(
   id: number,
   season: number,
   role: "batter" | "pitcher",
-): Promise<{ sections: PercentileSection[]; league: LeagueRates }> {
+): Promise<{
+  sections: PercentileSection[];
+  league: LeagueRates;
+  similar: SimilarPlayer[];
+}> {
   const sections = CARD[role];
   const metrics = sections.flatMap((s) => s.metrics);
   const [ranks, custom, arm] = await Promise.all([
@@ -383,11 +388,62 @@ export async function getPercentiles(
     return { label: m.label, pct: rankAgainst(v, field, m.low), value, qualified: false };
   };
 
+  /* Matched on the card's own placings, so a man short of qualifying still
+     gets comparisons — against the qualified, as his bars are. */
+  const own = new Map(
+    metrics.flatMap((m): [string, number][] => {
+      const pct = m.pct ? row(m).pct : null;
+      return m.pct && pct !== null ? [[m.pct, pct]] : [];
+    }),
+  );
+  const enough = Number(customBy.get(id)?.pa) >= SIMILAR_MIN_PA;
+
   return {
     sections: sections.map((s) => ({ title: s.title, rows: s.metrics.map(row) })),
     league: leagueRates(custom),
+    similar: enough ? similarTo(id, own, ranks) : [],
   };
 }
+
+/** A player Savant's percentiles put close to another. */
+export interface SimilarPlayer {
+  id: number;
+  name: string;
+  /** How far apart the two sit on a typical figure, in percentile points. */
+  gap: number;
+}
+
+/**
+ * The players whose percentiles sit closest to one player's, nearest first:
+ * the root-mean-square gap over the figures both have. Empty for a player with
+ * too few to be compared, and anyone missing more than a fifth of them is
+ * passed over, since a gap over three figures would beat a real likeness over
+ * thirteen.
+ */
+export function similarTo(
+  id: number,
+  /** The player's own percentiles, by their key in `rows`. */
+  own: Map<string, number>,
+  rows: Record<string, string>[],
+  count = 5,
+): SimilarPlayer[] {
+  if (own.size < 8) return [];
+  return rows
+    .flatMap((r): SimilarPlayer[] => {
+      const pid = Number(r.player_id);
+      const gaps = [...own]
+        .map(([key, pct]) => Number.parseFloat(r[key] ?? "") - pct)
+        .filter(Number.isFinite);
+      if (pid === id || gaps.length < own.size * 0.8) return [];
+      const gap = Math.sqrt(gaps.reduce((s, g) => s + g * g, 0) / gaps.length);
+      return [{ id: pid, name: flipName(r.player_name ?? ""), gap }];
+    })
+    .sort((a, b) => a.gap - b.gap)
+    .slice(0, count);
+}
+
+/** Under this many plate appearances a percentile says too little to match on. */
+const SIMILAR_MIN_PA = 100;
 
 /** A source whose absence costs its columns and nothing else. */
 const orNone = <T>(p: Promise<T[]>): Promise<T[]> => p.catch(() => []);
